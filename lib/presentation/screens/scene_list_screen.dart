@@ -81,11 +81,15 @@ class _SceneListScreenState extends State<SceneListScreen> {
     }
     return Scaffold(
       appBar: AppBar(title: const Text('Yandee'), actions: [_settingsButton(context)]),
-      body: GridView.count(
-        crossAxisCount: 2,
+      body: GridView(
+        // Columns come from the width, not from the device: two on a phone,
+        // three or four on a tablet. A card is never wider than this.
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 240,
+          crossAxisSpacing: 16,
+          mainAxisSpacing: 16,
+        ),
         padding: const EdgeInsets.all(16),
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
         // The two games are not scenes, but they are entered the same way:
         // cards like the others, first in the grid.
         children: [_buildMonstersCard(), _buildShapesCard(), ...scenes.map(_buildCard)],
