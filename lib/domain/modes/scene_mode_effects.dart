@@ -1,4 +1,5 @@
 import '../models/scene_object.dart';
+import 'tap_reaction.dart';
 
 /// Bundled system phrases used across modes — not tied to any scene's
 /// content, so they ship as app assets rather than downloaded content.
@@ -9,6 +10,11 @@ enum SystemPhrase { findIntro, wrongHint, correct, roundComplete }
 /// makes `ExploreMode`/`FindMode` unit-testable with a plain fake, and lets
 /// `SceneController` own all audio/timing/UI side effects.
 abstract class SceneModeEffects {
+  /// Shows [object] answering a touch (see [TapReaction]). Every touch on
+  /// an object gets one, heard or not — with the sound off this is all
+  /// the child sees. Never waits for, or depends on, any audio.
+  void reactToTap(SceneObject object, TapReaction reaction);
+
   /// Play an object's own recorded name, followed by the sound the thing
   /// itself makes when it has one (an animal's voice).
   void playObjectAudio(SceneObject object);

@@ -3,6 +3,7 @@ import 'dart:async';
 import '../models/scene_object.dart';
 import 'scene_mode.dart';
 import 'scene_mode_effects.dart';
+import 'tap_reaction.dart';
 
 /// The default [FindMode] round order: an actual shuffle. A top-level
 /// function (rather than private to [FindMode]) so `SceneController` can
@@ -66,15 +67,21 @@ class FindMode implements SceneMode {
 
   @override
   void onObjectTapped(SceneObject object) {
-    if (_waitingForCorrectFeedback) return;
     final target = currentTarget;
-    if (target == null) return; // round already complete
+    if (_waitingForCorrectFeedback || target == null) {
+      // Praise still playing, or the round is over: nothing to judge, but
+      // no touch on an object goes unanswered.
+      effects.reactToTap(object, TapReaction.jump);
+      return;
+    }
 
     if (object.label != target.label) {
+      effects.reactToTap(object, TapReaction.wrong);
       unawaited(effects.playSystemPhrase(SystemPhrase.wrongHint));
       return;
     }
 
+    effects.reactToTap(object, TapReaction.correct);
     _waitingForCorrectFeedback = true;
     unawaited(_advanceAfterCorrectAnswer());
   }

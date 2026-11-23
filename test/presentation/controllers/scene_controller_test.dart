@@ -8,6 +8,7 @@ import 'package:yandee/domain/models/scene.dart';
 import 'package:yandee/domain/models/scene_object.dart';
 import 'package:yandee/domain/models/scene_variant.dart';
 import 'package:yandee/domain/modes/scene_mode_effects.dart';
+import 'package:yandee/domain/modes/tap_reaction.dart';
 import 'package:yandee/presentation/controllers/scene_controller.dart';
 
 import '../../support/fake_audio_sink.dart';
@@ -756,4 +757,65 @@ void main() {
       // as for a Find round, covered by the Find tests.
     });
   });
+
+  group('tap reactions', () {
+    test('explore: a tap is answered with a jump on the tapped object', () {
+      final controller = SceneController(cachedScene: cachedScene, audioSink: FakeAudioSink());
+      final seen = <ObjectReaction>[];
+      controller.reactions.listen(seen.add);
+      controller.onObjectTapped(ball);
+      expect(seen, [(object: ball, reaction: TapReaction.jump)]);
+    });
+
+    test('two identical taps are two reactions, and neither waits for the name', () {
+      final audio = FakeAudioSink()..holdFile(cachedScene.audioPathFor(ball));
+      final controller = SceneController(cachedScene: cachedScene, audioSink: audio);
+      final seen = <ObjectReaction>[];
+      controller.reactions.listen(seen.add);
+      controller.onObjectTapped(ball);
+      controller.onObjectTapped(ball);
+      expect(seen, hasLength(2));
+      expect(audio.playedFiles, hasLength(1)); // the first name is still being said
+    });
+
+    test('find: the wrong object wobbles, the right one celebrates', () {
+      final controller = SceneController(
+        cachedScene: cachedScene,
+        audioSink: FakeAudioSink(),
+        findModeShuffle: (list) => list,
+      );
+      final seen = <ObjectReaction>[];
+      controller.reactions.listen(seen.add);
+      controller.setMode(SceneModeType.find); // looking for the ball
+      controller.onObjectTapped(cat);
+      controller.onObjectTapped(ball);
+      expect(seen, [
+        (object: cat, reaction: TapReaction.wrong),
+        (object: ball, reaction: TapReaction.correct),
+      ]);
+    });
+
+    test('the reaction comes even when the sound fails', () {
+      final controller = SceneController(cachedScene: cachedScene, audioSink: _BrokenAudioSink());
+      final seen = <ObjectReaction>[];
+      controller.reactions.listen(seen.add);
+      controller.onObjectTapped(ball);
+      expect(seen, [(object: ball, reaction: TapReaction.jump)]);
+    });
+
+    test('closing the scene ends the stream', () async {
+      final controller = SceneController(cachedScene: cachedScene, audioSink: FakeAudioSink());
+      var done = false;
+      controller.reactions.listen((_) {}, onDone: () => done = true);
+      controller.dispose();
+      await Future<void>.delayed(Duration.zero);
+      expect(done, isTrue);
+    });
+  });
+}
+
+/// A sink whose names never play.
+class _BrokenAudioSink extends FakeAudioSink {
+  @override
+  Future<void> playFileToEnd(String absolutePath) async => throw StateError('no audio');
 }
