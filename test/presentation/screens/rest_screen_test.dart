@@ -9,6 +9,15 @@ import '../../support/asset_image_finder.dart';
 import '../../support/screen_sizes.dart';
 
 void main() {
+  for (final size in tabletWindowSizes) {
+    testWidgets('lays out in a ${describeSize(size)} window', (tester) async {
+      useScreenSize(tester, size);
+      await tester.pumpWidget(MaterialApp(home: RestScreen(playPhrase: () async {})));
+      expect(tester.takeException(), isNull);
+      expect(find.text('Пора отдохнуть!'), findsOneWidget);
+    });
+  }
+
   testWidgets('the blue monster sleeps with its eyes shut', (tester) async {
     await tester.pumpWidget(MaterialApp(home: RestScreen(playPhrase: () async {})));
 

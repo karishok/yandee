@@ -12,6 +12,7 @@ import 'package:yandee/presentation/widgets/scene_illustration.dart';
 
 import '../../support/fake_audio_sink.dart';
 import '../../support/fixture_assets.dart';
+import '../../support/screen_sizes.dart';
 
 Future<Directory> _seedCache() async {
   final cacheRoot = await Directory.systemTemp.createTemp('yandee_scene_screen_test_');
@@ -282,6 +283,23 @@ Future<void> _openSceneOverLauncher(WidgetTester tester) async {
 }
 
 void main() {
+  for (final size in tabletWindowSizes) {
+    testWidgets('lays out in a ${describeSize(size)} window, with the picture whole and in the middle', (tester) async {
+      useScreenSize(tester, size);
+      await _openScene(tester, _seedCache, FakeAudioSink(), (root) => addTearDown(() => root.delete(recursive: true)));
+      expect(tester.takeException(), isNull);
+
+      // The AspectRatio inside SceneIllustration is the picture's own frame;
+      // SceneIllustration itself fills whatever space it is given.
+      final picture = tester.getRect(
+        find.descendant(of: find.byType(SceneIllustration), matching: find.byType(AspectRatio)).first,
+      );
+      expect(picture.left, greaterThanOrEqualTo(0));
+      expect(picture.right, lessThanOrEqualTo(size.width));
+      expect(picture.center.dx, moreOrLessEquals(size.width / 2, epsilon: 1));
+    });
+  }
+
   testWidgets('opens in explore mode; switching to find shows the banner and completing it shows congrats', (tester) async {
     late Directory cacheRoot;
     final audio = FakeAudioSink();

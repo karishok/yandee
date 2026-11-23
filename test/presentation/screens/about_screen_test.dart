@@ -34,6 +34,15 @@ Future<List<Uri>> _pump(WidgetTester tester, {bool opens = true}) async {
 }
 
 void main() {
+  for (final size in tabletWindowSizes) {
+    testWidgets('lays out in a ${describeSize(size)} window', (tester) async {
+      useScreenSize(tester, size);
+      await _pump(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Yandee'), findsWidgets);
+    });
+  }
+
   testWidgets('shows the version and who recorded each sound', (tester) async {
     await _pump(tester);
     expect(find.text('Версия 1.2.0 (5)'), findsOneWidget);

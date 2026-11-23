@@ -29,6 +29,17 @@ String _taskText(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const ValueKey('parental_gate_task'))).data!;
 
 void main() {
+  for (final size in tabletWindowSizes) {
+    testWidgets('lays out in a ${describeSize(size)} window, with every digit on screen', (tester) async {
+      useScreenSize(tester, size);
+      await _pumpHost(tester, seed: 5);
+      expect(tester.takeException(), isNull);
+      for (var digit = 0; digit < 10; digit++) {
+        expect(find.byKey(ValueKey('parental_gate_digit_$digit')), findsOneWidget);
+      }
+    });
+  }
+
   testWidgets('asks for three digits written as words', (tester) async {
     await _pumpHost(tester, seed: 7);
     final expected = Random(7);

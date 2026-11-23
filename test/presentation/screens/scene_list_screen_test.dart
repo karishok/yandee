@@ -62,6 +62,31 @@ Future<void> _pumpAndSettleReal(WidgetTester tester) async {
 }
 
 void main() {
+  for (final size in tabletWindowSizes) {
+    testWidgets('lays out in a ${describeSize(size)} window', (tester) async {
+      useScreenSize(tester, size);
+      late Directory cacheRoot;
+
+      await tester.runAsync(() async {
+        cacheRoot = await Directory.systemTemp.createTemp('yandee_list_test_');
+        await _seedScene(cacheRoot, 'farm', 'Ферма');
+        final repository = ContentRepository(
+          httpClient: MockClient((_) async => throw const SocketException('offline')),
+          baseUrl: Uri.parse('https://example.invalid/v1/'),
+          cacheRootProvider: () async => cacheRoot,
+        );
+
+        await tester.pumpWidget(MaterialApp(home: SceneListScreen(contentRepository: repository)));
+        await _pumpAndSettleReal(tester);
+      });
+      addTearDown(() => cacheRoot.delete(recursive: true));
+
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Ферма'), findsOneWidget);
+    });
+  }
+
   testWidgets('shows cached scenes as cards', (tester) async {
     late Directory cacheRoot;
 

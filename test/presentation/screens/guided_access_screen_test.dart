@@ -5,6 +5,14 @@ import 'package:yandee/presentation/screens/guided_access_screen.dart';
 import '../../support/screen_sizes.dart';
 
 void main() {
+  for (final size in tabletWindowSizes) {
+    testWidgets('lays out in a ${describeSize(size)} window', (tester) async {
+      useScreenSize(tester, size);
+      await tester.pumpWidget(const MaterialApp(home: GuidedAccessScreen()));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   // debugDefaultTargetPlatformOverride must be back to null before the test
   // framework's own end-of-test invariant check runs, which happens before
   // addTearDown()/tearDown() callbacks fire — so it's reset in a finally

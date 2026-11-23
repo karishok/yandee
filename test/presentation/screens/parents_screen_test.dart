@@ -30,6 +30,15 @@ class _Harness {
 }
 
 void main() {
+  for (final size in tabletWindowSizes) {
+    testWidgets('lays out in a ${describeSize(size)} window', (tester) async {
+      useScreenSize(tester, size);
+      await tester.pumpWidget(_Harness().build());
+      expect(tester.takeException(), isNull);
+      expect(find.text('Таймер игры'), findsOneWidget);
+    });
+  }
+
   testWidgets('has the timer, app lock, feedback, rating and about entries', (tester) async {
     await tester.pumpWidget(_Harness().build());
     expect(find.text('Для родителей'), findsOneWidget);
