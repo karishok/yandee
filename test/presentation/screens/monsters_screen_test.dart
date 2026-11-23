@@ -12,6 +12,7 @@ import 'package:yandee/presentation/screens/monsters_screen.dart';
 
 import '../../support/asset_image_finder.dart';
 import '../../support/fake_monster_voice.dart';
+import '../../support/screen_sizes.dart';
 
 /// The game on screen, with handles on what a test needs to poke and check.
 class _Harness {
@@ -57,11 +58,9 @@ class _Harness {
   }
 }
 
-Future<_Harness> _startGame(WidgetTester tester, {int seed = 1}) async {
-  // A phone held upright, as the app is locked to.
-  tester.view.physicalSize = const Size(390, 844);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
+Future<_Harness> _startGame(WidgetTester tester, {int seed = 1, Size size = const Size(390, 844)}) async {
+  // A phone held upright by default, as the app is locked to.
+  useScreenSize(tester, size);
 
   final harness = _Harness(tester, FakeMonsterVoice());
   await tester.pumpWidget(MaterialApp(
@@ -78,6 +77,14 @@ Future<_Harness> _startGame(WidgetTester tester, {int seed = 1}) async {
 }
 
 void main() {
+  for (final size in tabletWindowSizes) {
+    testWidgets('lays out in a ${describeSize(size)} window', (tester) async {
+      await _startGame(tester, size: size);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(MonsterFigure), findsNWidgets(4));
+    });
+  }
+
   testWidgets('shows four monsters and four treats, and tells the child what to do', (tester) async {
     final h = await _startGame(tester);
 

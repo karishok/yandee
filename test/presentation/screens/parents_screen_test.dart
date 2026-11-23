@@ -6,6 +6,7 @@ import 'package:yandee/presentation/screens/about_screen.dart';
 import 'package:yandee/presentation/screens/guided_access_screen.dart';
 import 'package:yandee/presentation/screens/parents_screen.dart';
 import 'package:yandee/presentation/widgets/play_timer_scope.dart';
+import '../../support/screen_sizes.dart';
 
 class _Harness {
   final timer = PlayTimer();
@@ -29,6 +30,15 @@ class _Harness {
 }
 
 void main() {
+  for (final size in tabletWindowSizes) {
+    testWidgets('lays out in a ${describeSize(size)} window', (tester) async {
+      useScreenSize(tester, size);
+      await tester.pumpWidget(_Harness().build());
+      expect(tester.takeException(), isNull);
+      expect(find.text('Таймер игры'), findsOneWidget);
+    });
+  }
+
   testWidgets('has the timer, app lock, feedback, rating and about entries', (tester) async {
     await tester.pumpWidget(_Harness().build());
     expect(find.text('Для родителей'), findsOneWidget);
@@ -107,5 +117,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('parents_about_tile')));
     await tester.pumpAndSettle();
     expect(find.byType(AboutScreen), findsOneWidget);
+  });
+
+  testWidgets('on an iPad the menu is a 560 pt column, not the whole screen', (tester) async {
+    useScreenSize(tester, ipad11Screen);
+    await tester.pumpWidget(_Harness().build());
+    expect(tester.getSize(find.byType(ListView)).width, 560);
   });
 }

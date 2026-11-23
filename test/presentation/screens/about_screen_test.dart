@@ -4,6 +4,7 @@ import 'package:yandee/data/sound_credits_repository.dart';
 import 'package:yandee/domain/models/sound_credit.dart';
 import 'package:yandee/platform/external_links.dart';
 import 'package:yandee/presentation/screens/about_screen.dart';
+import '../../support/screen_sizes.dart';
 
 final _cow = SoundCreditLine(
   label: 'Корова',
@@ -33,6 +34,15 @@ Future<List<Uri>> _pump(WidgetTester tester, {bool opens = true}) async {
 }
 
 void main() {
+  for (final size in tabletWindowSizes) {
+    testWidgets('lays out in a ${describeSize(size)} window', (tester) async {
+      useScreenSize(tester, size);
+      await _pump(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Yandee'), findsWidgets);
+    });
+  }
+
   testWidgets('shows the version and who recorded each sound', (tester) async {
     await _pump(tester);
     expect(find.text('Версия 1.2.0 (5)'), findsOneWidget);
@@ -56,5 +66,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('about_terms')));
     await tester.pumpAndSettle();
     expect(find.text('Не удалось открыть ссылку'), findsOneWidget);
+  });
+
+  testWidgets('on an iPad the page is a 560 pt column, not the whole screen', (tester) async {
+    useScreenSize(tester, ipad11Screen);
+    await _pump(tester);
+    expect(tester.getSize(find.byType(ListView).first).width, 560);
   });
 }

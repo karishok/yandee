@@ -2,8 +2,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yandee/presentation/screens/guided_access_screen.dart';
+import '../../support/screen_sizes.dart';
 
 void main() {
+  for (final size in tabletWindowSizes) {
+    testWidgets('lays out in a ${describeSize(size)} window', (tester) async {
+      useScreenSize(tester, size);
+      await tester.pumpWidget(const MaterialApp(home: GuidedAccessScreen()));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   // debugDefaultTargetPlatformOverride must be back to null before the test
   // framework's own end-of-test invariant check runs, which happens before
   // addTearDown()/tearDown() callbacks fire — so it's reset in a finally
@@ -105,6 +114,38 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(SnackBar), findsOneWidget);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('on an iPad the steps are a 560 pt column, not the whole screen', (tester) async {
+    useScreenSize(tester, ipad11Screen);
+    await tester.pumpWidget(const MaterialApp(home: GuidedAccessScreen()));
+    expect(tester.getSize(find.byType(ListView)).width, 560);
+  });
+
+  // The override is reset in a finally, not a tearDown — see the note at
+  // the top of this file.
+  testWidgets('on an iPhone the triple click is on the side button', (tester) async {
+    useScreenSize(tester, phoneScreen);
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      await tester.pumpWidget(const MaterialApp(home: GuidedAccessScreen()));
+      expect(find.textContaining('боковую кнопку'), findsOneWidget);
+      expect(find.textContaining('верхнюю кнопку'), findsNothing);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('on an iPad the triple click is on the top button', (tester) async {
+    useScreenSize(tester, ipad11Screen);
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      await tester.pumpWidget(const MaterialApp(home: GuidedAccessScreen()));
+      expect(find.textContaining('верхнюю кнопку'), findsOneWidget);
+      expect(find.textContaining('боковую кнопку'), findsNothing);
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }

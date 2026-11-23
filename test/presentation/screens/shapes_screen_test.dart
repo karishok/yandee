@@ -10,6 +10,7 @@ import 'package:yandee/domain/shapes/shapes_game.dart';
 import 'package:yandee/presentation/screens/shapes_screen.dart';
 
 import '../../support/fake_shapes_voice.dart';
+import '../../support/screen_sizes.dart';
 
 class _Harness {
   _Harness(this.tester, this.voice);
@@ -60,10 +61,9 @@ class _Harness {
   }
 }
 
-Future<_Harness> _start(WidgetTester tester, {int seed = 1, List<ShapePicture>? pictures}) async {
-  tester.view.physicalSize = const Size(390, 844);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
+Future<_Harness> _start(WidgetTester tester,
+    {int seed = 1, List<ShapePicture>? pictures, Size size = const Size(390, 844)}) async {
+  useScreenSize(tester, size);
   final harness = _Harness(tester, FakeShapesVoice());
   await tester.pumpWidget(MaterialApp(
     home: ShapesScreen(
@@ -77,6 +77,14 @@ Future<_Harness> _start(WidgetTester tester, {int seed = 1, List<ShapePicture>? 
 }
 
 void main() {
+  for (final size in tabletWindowSizes) {
+    testWidgets('lays out in a ${describeSize(size)} window', (tester) async {
+      await _start(tester, size: size);
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('shapes_piece')), findsOneWidget);
+    });
+  }
+
   testWidgets('greets the child and names the first piece as a new shape', (tester) async {
     final h = await _start(tester);
     expect(h.voice.said, ['Собери картинку из фигурок!', 'Новая фигурка! ${h.game.pieceKind!.word}!']);

@@ -15,6 +15,7 @@ import 'package:yandee/presentation/widgets/play_timer_scope.dart';
 
 import '../../support/fixture_assets.dart';
 import '../../support/parental_gate_helper.dart';
+import '../../support/screen_sizes.dart';
 
 // The brief's `_seedScene` writes raw placeholder bytes ([1, 2, 3]) for
 // thumb.png. SceneListScreen's card renders that file through a real
@@ -61,6 +62,31 @@ Future<void> _pumpAndSettleReal(WidgetTester tester) async {
 }
 
 void main() {
+  for (final size in tabletWindowSizes) {
+    testWidgets('lays out in a ${describeSize(size)} window', (tester) async {
+      useScreenSize(tester, size);
+      late Directory cacheRoot;
+
+      await tester.runAsync(() async {
+        cacheRoot = await Directory.systemTemp.createTemp('yandee_list_test_');
+        await _seedScene(cacheRoot, 'farm', 'Ферма');
+        final repository = ContentRepository(
+          httpClient: MockClient((_) async => throw const SocketException('offline')),
+          baseUrl: Uri.parse('https://example.invalid/v1/'),
+          cacheRootProvider: () async => cacheRoot,
+        );
+
+        await tester.pumpWidget(MaterialApp(home: SceneListScreen(contentRepository: repository)));
+        await _pumpAndSettleReal(tester);
+      });
+      addTearDown(() => cacheRoot.delete(recursive: true));
+
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Ферма'), findsOneWidget);
+    });
+  }
+
   testWidgets('shows cached scenes as cards', (tester) async {
     late Directory cacheRoot;
 
@@ -258,6 +284,8 @@ void main() {
   });
 
   testWidgets('shows the "Монстрики" game as the first card of the grid, and it opens the game', (tester) async {
+    // Written for the phone grid: two cards per row, the first scene below.
+    useScreenSize(tester, phoneScreen);
     late Directory cacheRoot;
 
     await tester.runAsync(() async {
@@ -367,4 +395,45 @@ void main() {
     expect(find.text('Плохая'), findsOneWidget);
     expect(find.byIcon(Icons.image_not_supported), findsOneWidget);
   });
+
+  for (final (size, columns) in const [
+    (phoneScreen, 2),
+    (ipadMiniScreen, 3),
+    (ipad11Screen, 4),
+    (ipad13Screen, 4),
+  ]) {
+    testWidgets('lays the cards out in $columns columns on a ${describeSize(size)} screen', (tester) async {
+      useScreenSize(tester, size);
+      late Directory cacheRoot;
+
+      await tester.runAsync(() async {
+        cacheRoot = await Directory.systemTemp.createTemp('yandee_list_test_');
+        for (var i = 0; i < 4; i++) {
+          await _seedScene(cacheRoot, 'scene$i', 'Сцена $i');
+        }
+        final repository = ContentRepository(
+          httpClient: MockClient((_) async => throw const SocketException('offline')),
+          baseUrl: Uri.parse('https://example.invalid/v1/'),
+          cacheRootProvider: () async => cacheRoot,
+        );
+
+        await tester.pumpWidget(MaterialApp(home: SceneListScreen(contentRepository: repository)));
+        await _pumpAndSettleReal(tester);
+      });
+      addTearDown(() => cacheRoot.delete(recursive: true));
+
+      await tester.pump();
+
+      // Two games and four scenes: six cards, so the first row is full on
+      // every size here.
+      final cards = [
+        find.byKey(const ValueKey('monsters_card')),
+        find.byKey(const ValueKey('shapes_game_card')),
+        for (var i = 0; i < 4; i++) find.byKey(ValueKey('scene_card_scene$i')),
+      ];
+      final firstRowTop = tester.getTopLeft(cards.first).dy;
+      final inFirstRow = cards.where((card) => tester.getTopLeft(card).dy == firstRowTop).length;
+      expect(inFirstRow, columns);
+    });
+  }
 }

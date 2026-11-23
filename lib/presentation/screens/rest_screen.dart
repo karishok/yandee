@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/monsters/monster_color.dart';
 import '../monsters/monster_art.dart';
+import '../widgets/max_width_body.dart';
 import '../widgets/play_timer_scope.dart';
 import 'parental_gate_screen.dart';
 
@@ -65,33 +66,35 @@ class _RestScreenState extends State<RestScreen> {
       child: Scaffold(
         backgroundColor: _night,
         body: SafeArea(
-          child: Column(
-            children: [
-              const Spacer(),
-              const Text('Z z z', style: TextStyle(color: Color(0xFFBFD0FF), fontSize: 36, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 8),
-              // The blue monster with its eyes shut, as if asleep.
-              Image.asset(
-                monsterPictureAsset(MonsterColor.blue, MonsterPicture.chomp),
-                width: 200,
-                height: 200,
-                filterQuality: FilterQuality.medium,
-                excludeFromSemantics: true,
-              ),
-              const SizedBox(height: 24),
-              const Text(
-                'Пора отдохнуть!',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.bold),
-              ),
-              const Spacer(),
-              TextButton(
-                key: const ValueKey('rest_parents_button'),
-                onPressed: _letParentIn,
-                child: const Text('Для родителей', style: TextStyle(color: Color(0xFFBFD0FF))),
-              ),
-              const SizedBox(height: 12),
-            ],
+          child: MaxWidthBody(
+            child: Column(
+              children: [
+                const Spacer(),
+                const Text('Z z z', style: TextStyle(color: Color(0xFFBFD0FF), fontSize: 36, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 8),
+                // The blue monster with its eyes shut, as if asleep.
+                Image.asset(
+                  monsterPictureAsset(MonsterColor.blue, MonsterPicture.chomp),
+                  width: 200,
+                  height: 200,
+                  filterQuality: FilterQuality.medium,
+                  excludeFromSemantics: true,
+                ),
+                const SizedBox(height: 24),
+                const Text(
+                  'Пора отдохнуть!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.bold),
+                ),
+                const Spacer(),
+                TextButton(
+                  key: const ValueKey('rest_parents_button'),
+                  onPressed: _letParentIn,
+                  child: const Text('Для родителей', style: TextStyle(color: Color(0xFFBFD0FF))),
+                ),
+                const SizedBox(height: 12),
+              ],
+            ),
           ),
         ),
       ),
