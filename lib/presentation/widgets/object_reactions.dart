@@ -148,8 +148,10 @@ class _ReactionView extends StatelessWidget {
           width: size.width,
           height: size.height,
           fit: BoxFit.fill,
-          gaplessPlayback: true,
           excludeFromSemantics: true,
+          // A picture that will not load is the main picture's to show; the
+          // piece just stays out of sight.
+          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
         ),
       ),
       builder: (context, child) {
@@ -184,12 +186,11 @@ class _ReactionView extends StatelessWidget {
       top: pose.center.dy - side / 2,
       width: side,
       height: side,
-      child: Opacity(
-        opacity: pose.opacity,
-        child: Transform.scale(
-          scale: pose.scale,
-          child: Icon(Icons.star_rounded, size: side, color: _gold),
-        ),
+      // The fading is in the colour: seven Opacity layers would each cost a
+      // save-layer every frame.
+      child: Transform.scale(
+        scale: pose.scale,
+        child: Icon(Icons.star_rounded, size: side, color: _gold.withValues(alpha: pose.opacity)),
       ),
     );
   }

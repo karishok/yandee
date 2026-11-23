@@ -803,6 +803,16 @@ void main() {
       expect(seen, [(object: ball, reaction: TapReaction.jump)]);
     });
 
+    test('a reaction asked for after the scene is closed is silently dropped', () async {
+      final controller = SceneController(cachedScene: cachedScene, audioSink: FakeAudioSink());
+      final seen = <ObjectReaction>[];
+      controller.reactions.listen(seen.add);
+      controller.dispose();
+      expect(() => controller.reactToTap(ball, TapReaction.jump), returnsNormally);
+      await Future<void>.delayed(Duration.zero);
+      expect(seen, isEmpty);
+    });
+
     test('closing the scene ends the stream', () async {
       final controller = SceneController(cachedScene: cachedScene, audioSink: FakeAudioSink());
       var done = false;

@@ -176,6 +176,20 @@ void main() {
       ]);
     });
 
+    test('of two objects with the asked-for label, the one that was tapped celebrates', () {
+      const house1 = SceneObject(id: 'house', label: 'Дом', audio: 'house.wav', rect: rect);
+      const house2 = SceneObject(id: 'house_2', label: 'Дом', audio: 'house.wav', rect: rect);
+      final effects = FakeSceneModeEffects();
+      FindMode(objects: [house1, house2, cat], effects: effects, shuffle: (list) => list)
+        ..activate()
+        ..onObjectTapped(house2);
+      expect(effects.reactions, hasLength(1));
+      // Objects are equal by id alone, so only identity tells the tapped one
+      // from the target.
+      expect(effects.reactions.single.object, same(house2));
+      expect(effects.reactions.single.reaction, TapReaction.correct);
+    });
+
     test('a tap while the praise is playing is answered with a plain jump and nothing else', () {
       final effects = FakeSceneModeEffects()..systemPhraseGate = Completer<void>();
       final mode = FindMode(objects: objects, effects: effects, shuffle: (list) => list)..activate();

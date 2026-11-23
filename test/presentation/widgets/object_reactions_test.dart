@@ -142,6 +142,22 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('leaving the screen mid-hop raises nothing and leaves nothing running', (tester) async {
+    await tester.pumpWidget(host());
+    events.add((object: cat, reaction: TapReaction.wrong));
+    events.add((object: ball, reaction: TapReaction.correct));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(piece(ball), findsOneWidget);
+
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    // Nothing is listening any more.
+    events.add((object: ball, reaction: TapReaction.jump));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('never takes a touch away from what is underneath', (tester) async {
     var taps = 0;
     await tester.pumpWidget(MaterialApp(

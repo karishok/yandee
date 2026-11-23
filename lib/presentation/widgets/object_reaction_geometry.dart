@@ -27,10 +27,12 @@ Duration reactionDuration(TapReaction reaction) => switch (reaction) {
 
 /// The piece of the picture that moves when [object] reacts, for a picture
 /// drawn at [size]: its outline, or — for an object with no outline on the
-/// picture being shown — its tap zone with the corners rounded off.
+/// picture being shown — its tap zone with the corners rounded off. So is
+/// an outline of fewer than three points: it encloses nothing, and a touch
+/// must always have something to show.
 Path reactionPiecePath(SceneObject object, Size size) {
   final outline = object.outline;
-  if (outline != null) {
+  if (outline != null && outline.points.length >= 3) {
     return Path()
       ..addPolygon([for (final point in outline.points) Offset(point.x * size.width, point.y * size.height)], true);
   }
@@ -50,7 +52,8 @@ typedef PiecePose = ({double scale, double shift});
 const _jumpStops = [0.0, 0.35, 0.7, 1.0];
 const _jumpScales = [1.0, 1.14, 0.97, 1.0];
 
-// Eight equal steps: up, left, right, left, right, centre, down.
+// Eight stops, seven equal steps between them: up, left, right, left,
+// right, centre, down.
 const _wrongStops = [0.0, 1 / 7, 2 / 7, 3 / 7, 4 / 7, 5 / 7, 6 / 7, 1.0];
 const _wrongScales = [1.0, 1.08, 1.08, 1.08, 1.08, 1.08, 1.08, 1.0];
 const _wrongShifts = [0.0, 0.0, -0.014, 0.012, -0.008, 0.005, 0.0, 0.0];

@@ -155,6 +155,9 @@ void main() {
         (object: tree, reaction: TapReaction.wrong),
         (object: cow2, reaction: TapReaction.correct),
       ]);
+      // Objects are equal by id alone, so only identity tells the tapped cow
+      // from the target.
+      expect(effects.reactions.last.object, same(cow2));
     });
 
     test('a tap while the praise is playing is answered with a plain jump and nothing else', () {
@@ -164,6 +167,7 @@ void main() {
       mode.onObjectTapped(pig);
       expect(effects.reactions.last, (object: pig, reaction: TapReaction.jump));
       expect(effects.hintThenRepeatSoundCalls, isEmpty);
+      expect(mode.currentTarget, cow);
       effects.systemPhraseGate!.complete();
     });
 

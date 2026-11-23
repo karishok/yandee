@@ -1,5 +1,4 @@
-import 'dart:ui';
-
+import 'package:flutter/animation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yandee/domain/models/object_outline.dart';
 import 'package:yandee/domain/models/object_rect.dart';
@@ -29,6 +28,25 @@ void main() {
       expect(path.getBounds(), const Rect.fromLTRB(200, 300, 300, 600));
       expect(path.contains(const Offset(210, 320)), isTrue);
       expect(path.contains(const Offset(290, 590)), isFalse); // outside the triangle
+    });
+
+    test('is the rounded tap zone too when the outline is too short to enclose anything', () {
+      for (final points in [
+        <({double x, double y})>[],
+        [(x: 0.3, y: 0.4)],
+        [(x: 0.3, y: 0.4), (x: 0.6, y: 0.8)],
+      ]) {
+        final ball = SceneObject(
+          id: 'ball',
+          label: 'Мяч',
+          audio: 'ball.wav',
+          rect: const ObjectRect(x: 0.25, y: 0.5, width: 0.5, height: 0.25),
+          outline: ObjectOutline(points),
+        );
+        final path = reactionPiecePath(ball, size);
+        expect(path.getBounds(), const Rect.fromLTRB(100, 300, 300, 450), reason: '${points.length} points');
+        expect(path.contains(const Offset(200, 375)), isTrue);
+      }
     });
 
     test('is the tap zone with rounded corners when there is no outline', () {
@@ -96,6 +114,36 @@ void main() {
       expect(left, closeTo(-0.014, 0.0005));
       expect(right, closeTo(0.012, 0.0005));
       expect(shifts.indexOf(left), lessThan(shifts.indexOf(right)));
+    });
+
+    test('swings left, right, left, right by 1.4, 1.2, 0.8 and 0.5 % of the width, each smaller than the last', () {
+      // The wobble is spread over eight equal stretches of an ease-out run;
+      // the swings are reached at its third to sixth stop. Find when the run
+      // gets there (the ease-out curve is itself only approximated, hence
+      // the tolerance).
+      Duration whenRunReaches(double share) {
+        var low = 0, high = wrongDuration.inMicroseconds;
+        while (high - low > 1) {
+          final mid = (low + high) ~/ 2;
+          if (Curves.easeOut.transform(mid / wrongDuration.inMicroseconds) < share) {
+            low = mid;
+          } else {
+            high = mid;
+          }
+        }
+        return Duration(microseconds: high);
+      }
+
+      final swings = [
+        for (var stop = 2; stop <= 5; stop++) piecePoseAt(TapReaction.wrong, whenRunReaches(stop / 7)).shift,
+      ];
+      expect(swings[0], closeTo(-0.014, 2.5e-4));
+      expect(swings[1], closeTo(0.012, 2.5e-4));
+      expect(swings[2], closeTo(-0.008, 2.5e-4));
+      expect(swings[3], closeTo(0.005, 2.5e-4));
+      for (var i = 1; i < swings.length; i++) {
+        expect(swings[i].abs(), lessThan(swings[i - 1].abs()));
+      }
     });
   });
 
