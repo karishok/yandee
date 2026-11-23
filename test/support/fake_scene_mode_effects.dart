@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:yandee/domain/models/scene_object.dart';
 import 'package:yandee/domain/modes/scene_mode_effects.dart';
+import 'package:yandee/domain/modes/tap_reaction.dart';
 
 class FakeSceneModeEffects implements SceneModeEffects {
+  final List<ObjectReaction> reactions = [];
   final List<SceneObject> objectAudioCalls = [];
   final List<SceneObject> promptFindCalls = [];
   final List<bool> promptFindAnnounceIntroCalls = [];
@@ -21,6 +23,9 @@ class FakeSceneModeEffects implements SceneModeEffects {
   /// While set, [playSystemPhrase] records its call but doesn't finish
   /// until this completes — a phrase that is still playing.
   Completer<void>? systemPhraseGate;
+
+  @override
+  void reactToTap(SceneObject object, TapReaction reaction) => reactions.add((object: object, reaction: reaction));
 
   @override
   void playObjectAudio(SceneObject object) => objectAudioCalls.add(object);

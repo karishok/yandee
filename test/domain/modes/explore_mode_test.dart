@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yandee/domain/models/object_rect.dart';
 import 'package:yandee/domain/models/scene_object.dart';
 import 'package:yandee/domain/modes/explore_mode.dart';
+import 'package:yandee/domain/modes/tap_reaction.dart';
 
 import '../../support/fake_scene_mode_effects.dart';
 
@@ -21,5 +22,11 @@ void main() {
     final effects = FakeSceneModeEffects();
     ExploreMode(effects: effects).onObjectTapped(tree);
     expect(effects.objectAudioCalls, [tree]);
+  });
+
+  test('a tapped object jumps', () {
+    final effects = FakeSceneModeEffects();
+    ExploreMode(effects: effects).onObjectTapped(tree);
+    expect(effects.reactions, [(object: tree, reaction: TapReaction.jump)]);
   });
 }

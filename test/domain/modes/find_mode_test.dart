@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yandee/domain/models/object_rect.dart';
 import 'package:yandee/domain/models/scene_object.dart';
 import 'package:yandee/domain/modes/find_mode.dart';
 import 'package:yandee/domain/modes/scene_mode_effects.dart';
+import 'package:yandee/domain/modes/tap_reaction.dart';
 
 import '../../support/fake_scene_mode_effects.dart';
 
@@ -158,6 +161,55 @@ void main() {
       mode.onObjectTapped(cat);
       await Future<void>.delayed(Duration.zero);
       expect(effects.roundCompletedCalls, 1); // 2 targets (Дом, Кот), not 4 objects
+    });
+  });
+
+  group('what the eye sees', () {
+    test('the wrong object wobbles, the asked-for one celebrates', () {
+      final effects = FakeSceneModeEffects();
+      final mode = FindMode(objects: objects, effects: effects, shuffle: (list) => list)..activate();
+      mode.onObjectTapped(cat);
+      mode.onObjectTapped(ball);
+      expect(effects.reactions, [
+        (object: cat, reaction: TapReaction.wrong),
+        (object: ball, reaction: TapReaction.correct),
+      ]);
+    });
+
+    test('of two objects with the asked-for label, the one that was tapped celebrates', () {
+      const house1 = SceneObject(id: 'house', label: 'Дом', audio: 'house.wav', rect: rect);
+      const house2 = SceneObject(id: 'house_2', label: 'Дом', audio: 'house.wav', rect: rect);
+      final effects = FakeSceneModeEffects();
+      FindMode(objects: [house1, house2, cat], effects: effects, shuffle: (list) => list)
+        ..activate()
+        ..onObjectTapped(house2);
+      expect(effects.reactions, hasLength(1));
+      // Objects are equal by id alone, so only identity tells the tapped one
+      // from the target.
+      expect(effects.reactions.single.object, same(house2));
+      expect(effects.reactions.single.reaction, TapReaction.correct);
+    });
+
+    test('a tap while the praise is playing is answered with a plain jump and nothing else', () {
+      final effects = FakeSceneModeEffects()..systemPhraseGate = Completer<void>();
+      final mode = FindMode(objects: objects, effects: effects, shuffle: (list) => list)..activate();
+      mode.onObjectTapped(ball); // right: the praise starts and does not end
+      mode.onObjectTapped(cat);
+      expect(effects.reactions.last, (object: cat, reaction: TapReaction.jump));
+      expect(effects.systemPhraseCalls, [SystemPhrase.correct]); // no "try again"
+      expect(mode.currentTarget, ball); // nothing moved on
+      effects.systemPhraseGate!.complete();
+    });
+
+    test('a tap after the round is over is answered with a plain jump', () async {
+      final effects = FakeSceneModeEffects();
+      final mode = FindMode(objects: [ball], effects: effects, shuffle: (list) => list)..activate();
+      mode.onObjectTapped(ball);
+      await Future<void>.delayed(Duration.zero);
+      expect(mode.currentTarget, isNull);
+      mode.onObjectTapped(ball);
+      expect(effects.reactions.last, (object: ball, reaction: TapReaction.jump));
+      expect(effects.systemPhraseCalls, [SystemPhrase.correct, SystemPhrase.roundComplete]);
     });
   });
 }

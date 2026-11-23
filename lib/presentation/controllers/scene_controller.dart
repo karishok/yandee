@@ -10,6 +10,7 @@ import '../../domain/modes/find_mode.dart';
 import '../../domain/modes/flashlight_mode.dart';
 import '../../domain/modes/scene_mode.dart';
 import '../../domain/modes/scene_mode_effects.dart';
+import '../../domain/modes/tap_reaction.dart';
 import '../../domain/modes/who_says_mode.dart';
 
 enum SceneModeType { explore, find, flashlight, whoSays }
@@ -79,6 +80,16 @@ class SceneController extends ChangeNotifier implements SceneModeEffects {
   // Set once the scene is closed: a name still waiting its turn then must
   // not start up over whatever screen comes next.
   bool _disposed = false;
+
+  // What the eye sees of a touch (see [reactToTap]). Events, not state:
+  // two identical touches in a row must both be seen, which a field plus
+  // notifyListeners could not tell apart. Synchronous, so the picture
+  // moves in the very frame of the touch.
+  final StreamController<ObjectReaction> _reactions = StreamController<ObjectReaction>.broadcast(sync: true);
+
+  /// Each object's visible answer to a touch, as it happens. Ends when
+  /// the scene is closed.
+  late final Stream<ObjectReaction> reactions = _reactions.stream;
 
   // Which of the scene's pictures is on screen. Deliberately not part of
   // the mode: switching it changes how the objects look and where they sit,
@@ -162,6 +173,12 @@ class SceneController extends ChangeNotifier implements SceneModeEffects {
     _mode.onObjectTapped(object);
     // A newly lit object changes what the darkness looks like.
     if (flashlight != null && flashlight.foundCount != foundBefore) notifyListeners();
+  }
+
+  @override
+  void reactToTap(SceneObject object, TapReaction reaction) {
+    if (_disposed) return;
+    _reactions.add((object: object, reaction: reaction));
   }
 
   @override
@@ -313,6 +330,7 @@ class SceneController extends ChangeNotifier implements SceneModeEffects {
   void dispose() {
     _disposed = true;
     _congratsTimer?.cancel();
+    unawaited(_reactions.close());
     _audio.dispose();
     super.dispose();
   }

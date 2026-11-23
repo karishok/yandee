@@ -9,6 +9,7 @@ import 'package:yandee/domain/models/object_outline.dart';
 import 'package:yandee/domain/models/object_rect.dart';
 import 'package:yandee/domain/models/scene.dart';
 import 'package:yandee/domain/models/scene_object.dart';
+import 'package:yandee/domain/models/scene_variant.dart';
 import 'package:yandee/presentation/controllers/scene_controller.dart';
 import 'package:yandee/presentation/widgets/scene_illustration.dart';
 
@@ -501,5 +502,226 @@ void main() {
 
     // Let the darkness fade and the congratulations timer run out.
     await tester.pump(const Duration(seconds: 3));
+  });
+
+  group('a touch is answered on screen', () {
+    // See the first test of this file for why the whole setup, pumpWidget
+    // included, runs inside one runAsync().
+    // A scene with a realistic picture, in which the vase stands somewhere
+    // else, in another shape.
+    const vaseOutline = ObjectOutline([(x: 0.25, y: 0.5), (x: 0.35, y: 0.5), (x: 0.35, y: 0.7), (x: 0.25, y: 0.7)]);
+    const vaseRealisticOutline = ObjectOutline([(x: 0.6, y: 0.1), (x: 0.8, y: 0.1), (x: 0.8, y: 0.3), (x: 0.6, y: 0.3)]);
+    const vase = SceneObject(
+      id: 'vase',
+      label: 'Ваза',
+      audio: 'vase.wav',
+      rect: ObjectRect(x: 0.25, y: 0.5, width: 0.1, height: 0.2),
+      outline: vaseOutline,
+    );
+    const realistic = SceneVariant(
+      background: 'realistic.png',
+      rects: {'vase': ObjectRect(x: 0.6, y: 0.1, width: 0.2, height: 0.2)},
+      outlines: {'vase': vaseRealisticOutline},
+    );
+
+    Future<({CachedScene cachedScene, FakeAudioSink audio})> pumpScene(
+      WidgetTester tester, {
+      List<SceneObject> objects = const [ball, cat],
+      SceneVariant? realistic,
+    }) async {
+      late Directory tempDir;
+      late CachedScene cachedScene;
+      final audio = FakeAudioSink();
+      await tester.runAsync(() async {
+        tempDir = await Directory.systemTemp.createTemp('yandee_illustration_reaction_test_');
+        await writeFixturePng(tempDir, 'background.png', width: 400, height: 300);
+        if (realistic != null) await writeFixturePng(tempDir, 'realistic.png', width: 400, height: 300);
+        cachedScene = CachedScene(
+          scene: Scene(
+            id: 'demo',
+            version: 1,
+            title: 'Демо',
+            minAgeMonths: 12,
+            background: 'background.png',
+            objects: objects,
+            realistic: realistic,
+          ),
+          directoryPath: tempDir.path,
+        );
+        await tester.pumpWidget(MaterialApp(
+          home: ChangeNotifierProvider(
+            create: (_) => SceneController(
+              cachedScene: cachedScene,
+              audioSink: audio,
+              findModeShuffle: (list) => list,
+            ),
+            child: SceneIllustration(cachedScene: cachedScene),
+          ),
+        ));
+        for (var i = 0; i < 20 && find.byType(CircularProgressIndicator).evaluate().isNotEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          await tester.pump();
+        }
+      });
+      addTearDown(() => tempDir.delete(recursive: true));
+      return (cachedScene: cachedScene, audio: audio);
+    }
+
+    // The widgets above subscribed to the controller inside runAsync(), so
+    // what follows an animation's end (and the controller's own awaits after
+    // a right answer) is queued on the real event loop, not on FakeAsync's.
+    // Give it a turn there before looking at the screen again.
+    Future<void> settle(WidgetTester tester) async {
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await tester.pumpAndSettle();
+    }
+
+    Finder zone(SceneObject object) => find.byKey(ValueKey('object_zone_${object.id}'));
+    Finder piece(SceneObject object) => find.byKey(ValueKey('object_reaction_${object.id}'));
+    SceneController controllerOf(WidgetTester tester) =>
+        tester.element(find.byType(SceneIllustration)).read<SceneController>();
+
+    // Where the piece of [object] is cut, in the picture's own pixels, and
+    // which picture it is cut from.
+    Rect pieceBounds(WidgetTester tester, SceneObject object) {
+      final clip = tester.widget<ClipPath>(find.descendant(of: piece(object), matching: find.byType(ClipPath)));
+      return clip.clipper!.getClip(Size.zero).getBounds();
+    }
+
+    ImageProvider pieceImage(WidgetTester tester, SceneObject object) =>
+        tester.widget<Image>(find.descendant(of: piece(object), matching: find.byType(Image))).image;
+
+    Rect shareOfPicture(WidgetTester tester, ObjectRect rect) {
+      final size = tester.getSize(find.byType(AspectRatio));
+      return Rect.fromLTWH(rect.x * size.width, rect.y * size.height, rect.width * size.width, rect.height * size.height);
+    }
+
+    testWidgets('a tapped object hops, and the picture still takes touches through the hop', (tester) async {
+      final scene = await pumpScene(tester);
+
+      await tester.tapAt(tester.getCenter(zone(ball)));
+      await tester.pump();
+      expect(piece(ball), findsOneWidget);
+
+      await tester.tapAt(tester.getCenter(zone(cat)));
+      await tester.pump();
+      expect(piece(ball), findsOneWidget);
+      expect(piece(cat), findsOneWidget);
+      expect(scene.audio.playedFiles.first, scene.cachedScene.audioPathFor(ball));
+
+      await settle(tester);
+      expect(piece(ball), findsNothing);
+      expect(piece(cat), findsNothing);
+    });
+
+    testWidgets('a tap on empty picture moves nothing', (tester) async {
+      await pumpScene(tester);
+      // The same kind of touch on an object does show its piece...
+      await tester.tapAt(tester.getCenter(zone(ball)));
+      await tester.pump();
+      expect(piece(ball), findsOneWidget);
+      await settle(tester);
+      expect(piece(ball), findsNothing);
+
+      // ...and on empty picture there is nothing to move.
+      await tester.tapAt(tester.getTopLeft(find.byType(SceneIllustration)) + const Offset(20, 20));
+      await tester.pump();
+      expect(piece(ball), findsNothing);
+      expect(piece(cat), findsNothing);
+    });
+
+    testWidgets('switching the game drops a hop that is still going', (tester) async {
+      await pumpScene(tester);
+      await tester.tapAt(tester.getCenter(zone(ball)));
+      await tester.pump();
+      expect(piece(ball), findsOneWidget);
+
+      tester.element(find.byType(SceneIllustration)).read<SceneController>().setMode(SceneModeType.find);
+      await tester.pump();
+      expect(piece(ball), findsNothing);
+      await settle(tester);
+    });
+
+    testWidgets('finding: the wrong object wobbles without stars, the right one hops among them', (tester) async {
+      await pumpScene(tester);
+      tester.element(find.byType(SceneIllustration)).read<SceneController>().setMode(SceneModeType.find);
+      await tester.pump();
+
+      await tester.tapAt(tester.getCenter(zone(cat))); // the ball is asked for
+      await tester.pump();
+      expect(piece(cat), findsOneWidget);
+      expect(find.byIcon(Icons.star_rounded), findsNothing);
+
+      await tester.tapAt(tester.getCenter(zone(ball)));
+      await tester.pump();
+      expect(piece(ball), findsOneWidget);
+      expect(find.byIcon(Icons.star_rounded), findsNWidgets(7));
+      await settle(tester);
+    });
+
+    testWidgets('on the realistic picture the piece is cut from it, along its outline', (tester) async {
+      final scene = await pumpScene(tester, objects: [vase, cat], realistic: realistic);
+      await tester.tapAt(tester.getCenter(zone(vase)));
+      await tester.pump();
+      expect((pieceImage(tester, vase) as FileImage).file.path, scene.cachedScene.backgroundPath);
+      expect(pieceBounds(tester, vase), shareOfPicture(tester, const ObjectRect(x: 0.25, y: 0.5, width: 0.1, height: 0.2)));
+      await settle(tester);
+
+      controllerOf(tester).togglePicture();
+      await tester.pump(const Duration(milliseconds: 50)); // the pictures are still cross-fading
+      await tester.tapAt(tester.getCenter(zone(vase)));
+      await tester.pump();
+      expect(piece(vase), findsOneWidget);
+      expect((pieceImage(tester, vase) as FileImage).file.path, scene.cachedScene.realisticBackgroundPath);
+      expect(pieceBounds(tester, vase), shareOfPicture(tester, const ObjectRect(x: 0.6, y: 0.1, width: 0.2, height: 0.2)));
+      await settle(tester);
+      expect(piece(vase), findsNothing);
+    });
+
+    testWidgets('finding on the realistic picture: the tapped object celebrates, cut from that picture', (tester) async {
+      final scene = await pumpScene(tester, objects: [vase, cat], realistic: realistic);
+      controllerOf(tester)
+        ..togglePicture()
+        ..setMode(SceneModeType.find); // the vase is asked for
+      await tester.pump();
+      await tester.tapAt(tester.getCenter(zone(vase)));
+      await tester.pump();
+      expect(find.byIcon(Icons.star_rounded), findsNWidgets(7));
+      expect((pieceImage(tester, vase) as FileImage).file.path, scene.cachedScene.realisticBackgroundPath);
+      expect(pieceBounds(tester, vase), shareOfPicture(tester, const ObjectRect(x: 0.6, y: 0.1, width: 0.2, height: 0.2)));
+      await settle(tester);
+    });
+
+    testWidgets('switching the picture drops a hop that is still going', (tester) async {
+      await pumpScene(tester, objects: [vase, cat], realistic: realistic);
+      await tester.tapAt(tester.getCenter(zone(vase)));
+      await tester.pump();
+      expect(piece(vase), findsOneWidget);
+
+      controllerOf(tester).togglePicture();
+      await tester.pump();
+      expect(piece(vase), findsNothing);
+      await settle(tester);
+    });
+
+    testWidgets('leaving the scene mid-hop raises nothing and leaves nothing running', (tester) async {
+      await pumpScene(tester, objects: [vase, cat], realistic: realistic);
+      controllerOf(tester).setMode(SceneModeType.find);
+      await tester.pump();
+      await tester.tapAt(tester.getCenter(zone(cat))); // wrong: wobbles
+      controllerOf(tester).setMode(SceneModeType.explore); // (dropping what moves)
+      await tester.pump();
+      await tester.tapAt(tester.getCenter(zone(cat)));
+      await tester.tapAt(tester.getCenter(zone(vase)));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(piece(cat), findsOneWidget);
+      expect(piece(vase), findsOneWidget);
+
+      await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+      expect(tester.takeException(), isNull);
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+    });
   });
 }
