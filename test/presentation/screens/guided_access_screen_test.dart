@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yandee/presentation/screens/guided_access_screen.dart';
+import '../../support/screen_sizes.dart';
 
 void main() {
   // debugDefaultTargetPlatformOverride must be back to null before the test
@@ -108,5 +109,11 @@ void main() {
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
+  });
+
+  testWidgets('on an iPad the steps are a 560 pt column, not the whole screen', (tester) async {
+    useScreenSize(tester, ipad11Screen);
+    await tester.pumpWidget(const MaterialApp(home: GuidedAccessScreen()));
+    expect(tester.getSize(find.byType(ListView)).width, 560);
   });
 }

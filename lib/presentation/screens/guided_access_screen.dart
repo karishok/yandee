@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatf
 import 'package:flutter/material.dart';
 
 import '../../platform/system_settings_launcher.dart';
+import '../widgets/max_width_body.dart';
 
 const _iosSteps = [
   'Настройки → Универсальный доступ → Направленный доступ — включите переключатель.',
@@ -65,66 +66,68 @@ class _GuidedAccessScreenState extends State<GuidedAccessScreen> {
     final colorScheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Блокировка на одном приложении')),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Text(
-            _isApple
-                ? 'В iOS это называется «Направленный доступ» (Guided Access). Он не даёт '
-                    'выйти из приложения, пока вы сами это не разрешите.'
-                : 'В Android это называется «Закрепление приложения». Оно не даёт выйти '
-                    'из приложения, пока вы сами это не разрешите.',
-            style: textTheme.bodyLarge,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Шаги могут немного отличаться в зависимости от версии системы и производителя устройства.',
-            style: textTheme.bodySmall?.copyWith(color: Colors.grey[700]),
-          ),
-          const SizedBox(height: 20),
-          for (var i = 0; i < steps.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CircleAvatar(
-                    radius: 14,
-                    backgroundColor: colorScheme.primary,
-                    child: Text('${i + 1}', style: const TextStyle(color: Colors.white, fontSize: 13)),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(steps[i], style: textTheme.bodyMedium)),
-                ],
-              ),
+      body: MaxWidthBody(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Text(
+              _isApple
+                  ? 'В iOS это называется «Направленный доступ» (Guided Access). Он не даёт '
+                      'выйти из приложения, пока вы сами это не разрешите.'
+                  : 'В Android это называется «Закрепление приложения». Оно не даёт выйти '
+                      'из приложения, пока вы сами это не разрешите.',
+              style: textTheme.bodyLarge,
             ),
-          const SizedBox(height: 8),
-          Text(
-            'Мы не можем включить это за вас: ни iOS, ни Android не позволяют '
-            'приложениям делать это самостоятельно — последний шаг всегда '
-            'выполняется вручную, это сделано специально из соображений безопасности.',
-            style: textTheme.bodySmall?.copyWith(color: Colors.grey[700]),
-          ),
-          // No "Открыть настройки" shortcut on iOS/macOS: the only public
-          // deep link there always opens this app's own Settings page,
-          // never Accessibility, so a button promising to jump to the
-          // right place would just mislead — see class doc.
-          if (!_isApple) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Шаги могут немного отличаться в зависимости от версии системы и производителя устройства.',
+              style: textTheme.bodySmall?.copyWith(color: Colors.grey[700]),
+            ),
             const SizedBox(height: 20),
-            ElevatedButton.icon(
-              key: const ValueKey('open_system_settings_button'),
-              onPressed: _opening ? null : _openSettings,
-              icon: _opening
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                    )
-                  : const Icon(Icons.settings),
-              label: const Text('Открыть настройки'),
+            for (var i = 0; i < steps.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CircleAvatar(
+                      radius: 14,
+                      backgroundColor: colorScheme.primary,
+                      child: Text('${i + 1}', style: const TextStyle(color: Colors.white, fontSize: 13)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(steps[i], style: textTheme.bodyMedium)),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 8),
+            Text(
+              'Мы не можем включить это за вас: ни iOS, ни Android не позволяют '
+              'приложениям делать это самостоятельно — последний шаг всегда '
+              'выполняется вручную, это сделано специально из соображений безопасности.',
+              style: textTheme.bodySmall?.copyWith(color: Colors.grey[700]),
             ),
+            // No "Открыть настройки" shortcut on iOS/macOS: the only public
+            // deep link there always opens this app's own Settings page,
+            // never Accessibility, so a button promising to jump to the
+            // right place would just mislead — see class doc.
+            if (!_isApple) ...[
+              const SizedBox(height: 20),
+              ElevatedButton.icon(
+                key: const ValueKey('open_system_settings_button'),
+                onPressed: _opening ? null : _openSettings,
+                icon: _opening
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      )
+                    : const Icon(Icons.settings),
+                label: const Text('Открыть настройки'),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

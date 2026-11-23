@@ -3,8 +3,10 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yandee/presentation/screens/parental_gate_screen.dart';
+import 'package:yandee/presentation/widgets/max_width_body.dart';
 
 import '../../support/parental_gate_helper.dart';
+import '../../support/screen_sizes.dart';
 
 /// Opens the gate from a button and records what it returned.
 Future<List<bool>> _pumpHost(WidgetTester tester, {required int seed}) async {
@@ -88,6 +90,15 @@ void main() {
 
     await solveParentalGate(tester);
     expect(tester.takeException(), isNull);
+    expect(results, [true]);
+  });
+
+  testWidgets('on an iPad the gate stays a narrow column and still works', (tester) async {
+    useScreenSize(tester, ipad11Screen);
+    final results = await _pumpHost(tester, seed: 5);
+    expect(find.byType(MaxWidthBody), findsOneWidget);
+
+    await solveParentalGate(tester);
     expect(results, [true]);
   });
 }

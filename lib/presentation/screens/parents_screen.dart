@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../platform/external_links.dart';
+import '../widgets/max_width_body.dart';
 import '../widgets/play_timer_scope.dart';
 import 'about_screen.dart';
 import 'guided_access_screen.dart';
@@ -55,44 +56,46 @@ class ParentsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Для родителей')),
-      body: ListView(
-        children: [
-          const _PlayTimerSection(),
-          const Divider(),
-          ListTile(
-            key: const ValueKey('settings_guided_access_tile'),
-            leading: const Icon(Icons.lock_outline),
-            title: const Text('Блокировка на одном приложении'),
-            subtitle: const Text('Чтобы ребёнок не мог случайно выйти из Yandee'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const GuidedAccessScreen()),
+      body: MaxWidthBody(
+        child: ListView(
+          children: [
+            const _PlayTimerSection(),
+            const Divider(),
+            ListTile(
+              key: const ValueKey('settings_guided_access_tile'),
+              leading: const Icon(Icons.lock_outline),
+              title: const Text('Блокировка на одном приложении'),
+              subtitle: const Text('Чтобы ребёнок не мог случайно выйти из Yandee'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const GuidedAccessScreen()),
+              ),
             ),
-          ),
-          ListTile(
-            key: const ValueKey('parents_feedback_tile'),
-            leading: const Icon(Icons.mail_outline),
-            title: const Text('Написать нам'),
-            subtitle: const Text('Вопросы, идеи и пожелания'),
-            onTap: () => _writeToUs(context),
-          ),
-          ListTile(
-            key: const ValueKey('parents_rate_tile'),
-            leading: const Icon(Icons.star_outline),
-            title: const Text('Оценить Yandee'),
-            subtitle: const Text('Отзыв в магазине очень нам поможет'),
-            onTap: () => _rate(context),
-          ),
-          ListTile(
-            key: const ValueKey('parents_about_tile'),
-            leading: const Icon(Icons.info_outline),
-            title: const Text('О приложении'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => AboutScreen(openLink: openLink, readVersion: readVersion)),
+            ListTile(
+              key: const ValueKey('parents_feedback_tile'),
+              leading: const Icon(Icons.mail_outline),
+              title: const Text('Написать нам'),
+              subtitle: const Text('Вопросы, идеи и пожелания'),
+              onTap: () => _writeToUs(context),
             ),
-          ),
-        ],
+            ListTile(
+              key: const ValueKey('parents_rate_tile'),
+              leading: const Icon(Icons.star_outline),
+              title: const Text('Оценить Yandee'),
+              subtitle: const Text('Отзыв в магазине очень нам поможет'),
+              onTap: () => _rate(context),
+            ),
+            ListTile(
+              key: const ValueKey('parents_about_tile'),
+              leading: const Icon(Icons.info_outline),
+              title: const Text('О приложении'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => AboutScreen(openLink: openLink, readVersion: readVersion)),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
