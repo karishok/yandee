@@ -7,6 +7,7 @@ import '../../data/cached_scene.dart';
 import '../../domain/models/scene_object.dart';
 import '../controllers/scene_controller.dart';
 import 'flashlight_darkness.dart';
+import 'object_reactions.dart';
 
 class SceneIllustration extends StatefulWidget {
   const SceneIllustration({super.key, required this.cachedScene});
@@ -169,6 +170,17 @@ class _SceneIllustrationState extends State<SceneIllustration> {
                       color: Colors.white,
                       child: Center(child: Icon(Icons.broken_image, size: 64, color: Colors.grey)),
                     ),
+                  ),
+                ),
+                // What the eye sees of a touch: the touched object's piece
+                // of this very picture, hopping. Under the flashlight's
+                // night (that game has its own light and sends none) and
+                // under the pointer handling, which it never shadows.
+                Positioned.fill(
+                  child: ObjectReactions(
+                    reactions: controller.reactions,
+                    picture: showsRealistic ? realisticImageProvider : _imageProvider,
+                    resetOn: (controller.modeType, showsRealistic),
                   ),
                 ),
                 if (controller.flashlight case final flashlight?)
