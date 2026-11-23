@@ -116,4 +116,30 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: GuidedAccessScreen()));
     expect(tester.getSize(find.byType(ListView)).width, 560);
   });
+
+  // The override is reset in a finally, not a tearDown — see the note at
+  // the top of this file.
+  testWidgets('on an iPhone the triple click is on the side button', (tester) async {
+    useScreenSize(tester, phoneScreen);
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      await tester.pumpWidget(const MaterialApp(home: GuidedAccessScreen()));
+      expect(find.textContaining('боковую кнопку'), findsOneWidget);
+      expect(find.textContaining('верхнюю кнопку'), findsNothing);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('on an iPad the triple click is on the top button', (tester) async {
+    useScreenSize(tester, ipad11Screen);
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      await tester.pumpWidget(const MaterialApp(home: GuidedAccessScreen()));
+      expect(find.textContaining('верхнюю кнопку'), findsOneWidget);
+      expect(find.textContaining('боковую кнопку'), findsNothing);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
 }

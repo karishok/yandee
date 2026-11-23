@@ -4,13 +4,15 @@ import 'package:flutter/material.dart';
 import '../../platform/system_settings_launcher.dart';
 import '../widgets/max_width_body.dart';
 
-const _iosSteps = [
-  'Настройки → Универсальный доступ → Направленный доступ — включите переключатель.',
-  'Там же нажмите «Код-пароль» и задайте код (он понадобится, чтобы потом выйти из режима).',
-  'Вернитесь в Yandee и откройте нужную сцену.',
-  'Быстро нажмите три раза боковую кнопку (или кнопку «Домой» на моделях с ней).',
-  'Нажмите «Начать» в углу экрана — готово, ребёнок больше не сможет случайно выйти из приложения.',
-];
+/// The Guided Access steps. An iPad has its power button on the top edge,
+/// an iPhone on the side — the only difference between the two.
+List<String> _iosSteps({required bool tablet}) => [
+      'Настройки → Универсальный доступ → Направленный доступ — включите переключатель.',
+      'Там же нажмите «Код-пароль» и задайте код (он понадобится, чтобы потом выйти из режима).',
+      'Вернитесь в Yandee и откройте нужную сцену.',
+      'Быстро нажмите три раза ${tablet ? 'верхнюю' : 'боковую'} кнопку (или кнопку «Домой» на моделях с ней).',
+      'Нажмите «Начать» в углу экрана — готово, ребёнок больше не сможет случайно выйти из приложения.',
+    ];
 
 const _androidSteps = [
   'Настройки → Безопасность (иногда «Дополнительные настройки» → «Безопасность») → Закрепление приложения — включите его.',
@@ -61,7 +63,10 @@ class _GuidedAccessScreenState extends State<GuidedAccessScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final steps = _isApple ? _iosSteps : _androidSteps;
+    // 600 pt on the short side is the usual phone/tablet line. This is the
+    // one place the app asks which it is: the text names a hardware button.
+    final tablet = MediaQuery.sizeOf(context).shortestSide >= 600;
+    final steps = _isApple ? _iosSteps(tablet: tablet) : _androidSteps;
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
     return Scaffold(
