@@ -57,71 +57,17 @@ void main() {
     expect(a.hashCode, b.hashCode);
   });
 
-  group('realistic variant', () {
-    final jsonWithRealistic = {
+  test('a scene cached with a realistic picture (before 1.4.1) still parses', () {
+    final scene = Scene.fromJson({
       ...json,
-      'objects': [
-        {
-          'id': 'tree_1',
-          'label': 'Дерево',
-          'audio': 'tree.mp3',
-          'rect': {'x': 0.12, 'y': 0.45, 'width': 0.10, 'height': 0.20},
-        },
-        {
-          'id': 'car',
-          'label': 'Машина',
-          'audio': 'car.mp3',
-          'rect': {'x': 0.5, 'y': 0.5, 'width': 0.2, 'height': 0.1},
-        },
-      ],
       'realistic': {
         'background': 'background_real.png',
         'rects': {
           'tree_1': {'x': 0.3, 'y': 0.4, 'width': 0.15, 'height': 0.25},
         },
       },
-    };
-
-    test('a scene without a realistic block has no realistic variant', () {
-      expect(Scene.fromJson(json).realistic, isNull);
     });
-
-    test('Scene.fromJson parses the realistic background and its tap zones', () {
-      final realistic = Scene.fromJson(jsonWithRealistic).realistic!;
-      expect(realistic.background, 'background_real.png');
-      expect(realistic.rects.keys, ['tree_1']);
-      expect(realistic.rects['tree_1']!.x, 0.3);
-      expect(realistic.rects['tree_1']!.height, 0.25);
-    });
-
-    test('objectsFor(realistic: false) returns the objects with their own tap zones', () {
-      final scene = Scene.fromJson(jsonWithRealistic);
-      expect(scene.objectsFor(realistic: false).map((o) => o.rect.x), [0.12, 0.5]);
-    });
-
-    test('objectsFor(realistic: true) moves the objects to the realistic tap zones', () {
-      final scene = Scene.fromJson(jsonWithRealistic);
-      final objects = scene.objectsFor(realistic: true);
-
-      // Same objects, in the same order (order is tap priority), with the
-      // same words and audio — only where they are on the picture changes.
-      expect(objects.map((o) => o.id), ['tree_1', 'car']);
-      expect(objects.first.label, 'Дерево');
-      expect(objects.first.audio, 'tree.mp3');
-      expect(objects.first.rect.x, 0.3);
-      expect(objects.first.rect.width, 0.15);
-    });
-
-    test('an object the realistic variant gives no tap zone keeps its own', () {
-      final scene = Scene.fromJson(jsonWithRealistic);
-      final car = scene.objectsFor(realistic: true).last;
-      expect(car.rect.x, 0.5);
-    });
-
-    test('objectsFor(realistic: true) on a scene without the variant returns the objects unchanged', () {
-      final scene = Scene.fromJson(json);
-      expect(scene.objectsFor(realistic: true).single.rect.x, 0.12);
-    });
+    expect(scene.objects.single.rect.x, 0.12);
   });
 
   group('outline', () {
@@ -168,20 +114,6 @@ void main() {
           'rect': {'x': 0.5, 'y': 0.5, 'width': 0.2, 'height': 0.2},
         },
       ],
-      'realistic': {
-        'background': 'background_real.png',
-        'rects': {
-          'fox': {'x': 0.15, 'y': 0.15, 'width': 0.2, 'height': 0.2},
-          'hare': {'x': 0.55, 'y': 0.15, 'width': 0.2, 'height': 0.2},
-        },
-        'outlines': {
-          'fox': [
-            [0.15, 0.15],
-            [0.35, 0.15],
-            [0.25, 0.35],
-          ],
-        },
-      },
     };
 
     test('an object without an outline has none', () {
@@ -193,24 +125,6 @@ void main() {
       expect(fox.outline!.points, [(x: 0.1, y: 0.1), (x: 0.3, y: 0.1), (x: 0.2, y: 0.3)]);
     });
 
-    test('the realistic picture brings its own outline along with its tap zone', () {
-      final fox = Scene.fromJson(jsonWithOutlines).objectsFor(realistic: true).first;
-      expect(fox.rect.x, 0.15);
-      expect(fox.outline!.points.first, (x: 0.15, y: 0.15));
-    });
-
-    test('an object moved on the realistic picture without an outline there has none', () {
-      // The default outline would be drawn in the wrong place.
-      final hare = Scene.fromJson(jsonWithOutlines).objectsFor(realistic: true)[1];
-      expect(hare.rect.x, 0.55);
-      expect(hare.outline, isNull);
-    });
-
-    test('an object the realistic picture leaves in place keeps its outline', () {
-      final bear = Scene.fromJson(jsonWithOutlines).objectsFor(realistic: true)[2];
-      expect(bear.outline!.points.first, (x: 0.1, y: 0.5));
-    });
-
     test('outlines with the same points are equal', () {
       // Every piece of a path carries the whole path's outline; the game
       // uses this to draw it once.
@@ -219,14 +133,6 @@ void main() {
       expect(objects.first.outline, again.first.outline);
       expect(objects.first.outline.hashCode, again.first.outline.hashCode);
       expect(objects.first.outline, isNot(objects[1].outline));
-    });
-
-    test('a realistic variant without outlines parses to none', () {
-      final scene = Scene.fromJson({
-        ...jsonWithOutlines,
-        'realistic': {'background': 'background_real.png'},
-      });
-      expect(scene.realistic!.outlines, isEmpty);
     });
   });
 }

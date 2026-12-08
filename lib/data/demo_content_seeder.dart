@@ -54,13 +54,10 @@ class DemoContentSeeder {
       for (final object in objects)
         if (object['sound'] != null) object['sound'] as String,
     };
-    // A scene may also ship a realistic picture the child can switch to.
-    final realisticBackground = (sceneJson['realistic'] as Map<String, dynamic>?)?['background'] as String?;
     // scene.json goes last: it is what marks the scene as cached at this
     // version, so a copy interrupted partway is simply redone next launch.
     final files = [
       'background.png',
-      if (realisticBackground != null) realisticBackground,
       'thumb.png',
       ...objectAudioFiles,
       'scene.json',
@@ -71,6 +68,16 @@ class DemoContentSeeder {
       final data = await rootBundle.load('$bundleDir/$fileName');
       await File(p.join(targetDir.path, fileName))
           .writeAsBytes(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
+    }
+
+    // Files an earlier version of the scene shipped and this one no longer
+    // does — e.g. the realistic picture the forest and the zoo used to
+    // have — would otherwise sit in the cache for good.
+    final keep = files.toSet();
+    await for (final entity in targetDir.list()) {
+      if (entity is File && !keep.contains(p.basename(entity.path))) {
+        await entity.delete();
+      }
     }
   }
 

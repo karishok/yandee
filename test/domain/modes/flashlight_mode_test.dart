@@ -34,12 +34,6 @@ void main() {
     expect(mode.isTarget(tree), isFalse);
   });
 
-  test('an object is a target on any picture, outline or not', () {
-    // The realistic picture may have no outline marked up for it.
-    final mode = FlashlightMode(objects: objects, effects: FakeSceneModeEffects())..activate();
-    expect(mode.isTarget(fox.placedAt(rect: rect, outline: null)), isTrue);
-  });
-
   test('lighting a target finds it and says its name', () {
     final effects = FakeSceneModeEffects();
     final mode = FlashlightMode(objects: objects, effects: effects)..activate();

@@ -33,8 +33,7 @@ void main() {
       Directory(p.join(cacheRoot.path, ContentRepository.cacheSubdirName, sceneId));
 
   Future<Map<String, dynamic>> readCachedSceneJson(String sceneId) async =>
-      jsonDecode(await File(p.join(cachedSceneDir(sceneId).path, 'scene.json')).readAsString())
-          as Map<String, dynamic>;
+      jsonDecode(await File(p.join(cachedSceneDir(sceneId).path, 'scene.json')).readAsString()) as Map<String, dynamic>;
 
   Future<void> writeCachedSceneJson(String sceneId, {required int version}) async {
     final dir = cachedSceneDir(sceneId);
@@ -88,13 +87,33 @@ void main() {
     expect(await File(p.join(cachedSceneDir('farm').path, 'cow_sound.wav')).exists(), isTrue);
   });
 
-  test("seeds a scene's realistic picture alongside its default one", () async {
+  // Up to 1.4.0 the forest and the zoo came with a realistic picture too.
+  // After the update the cached copy must lose both the picture and its
+  // description, so the scene opens as it does on a fresh install.
+  test('an update drops the realistic picture an older version cached', () async {
+    for (final sceneId in ['forest', 'zoo']) {
+      final dir = cachedSceneDir(sceneId);
+      await dir.create(recursive: true);
+      await File(p.join(dir.path, 'background_real.png')).writeAsBytes([9, 9]);
+      await File(p.join(dir.path, 'scene.json')).writeAsString(jsonEncode({
+        'id': sceneId,
+        'version': 1,
+        'title': 'Cached',
+        'minAgeMonths': 12,
+        'background': 'background.png',
+        'objects': <dynamic>[],
+        'realistic': {'background': 'background_real.png', 'rects': <String, dynamic>{}},
+      }));
+    }
+
     await const DemoContentSeeder().seed(cacheRoot);
 
     for (final sceneId in ['forest', 'zoo']) {
       final sceneJson = await readCachedSceneJson(sceneId);
-      final realisticBackground = (sceneJson['realistic'] as Map<String, dynamic>)['background'] as String;
-      expect(await File(p.join(cachedSceneDir(sceneId).path, realisticBackground)).exists(), isTrue,
+      expect(sceneJson.containsKey('realistic'), isFalse, reason: 'scene $sceneId');
+      expect(await File(p.join(cachedSceneDir(sceneId).path, 'background_real.png')).exists(), isFalse,
+          reason: 'scene $sceneId');
+      expect(await File(p.join(cachedSceneDir(sceneId).path, 'background.png')).exists(), isTrue,
           reason: 'scene $sceneId');
     }
   });
@@ -107,8 +126,7 @@ void main() {
     await const DemoContentSeeder().seed(cacheRoot);
 
     for (final sceneId in sceneIds) {
-      expect(await File(p.join(cachedSceneDir(sceneId).path, 'scene.json')).exists(), isTrue,
-          reason: 'scene $sceneId');
+      expect(await File(p.join(cachedSceneDir(sceneId).path, 'scene.json')).exists(), isTrue, reason: 'scene $sceneId');
     }
     expect(await File(p.join(cachedSceneDir('playground').path, 'background.png')).exists(), isTrue);
   });
