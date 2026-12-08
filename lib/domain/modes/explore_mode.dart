@@ -1,6 +1,7 @@
 import '../models/scene_object.dart';
 import 'scene_mode.dart';
 import 'scene_mode_effects.dart';
+import 'tap_reaction.dart';
 
 /// Tap any object, hear its name. No round to complete, no wrong answers.
 class ExploreMode implements SceneMode {
@@ -14,5 +15,8 @@ class ExploreMode implements SceneMode {
   }
 
   @override
-  void onObjectTapped(SceneObject object) => effects.playObjectAudio(object);
+  void onObjectTapped(SceneObject object) {
+    effects.reactToTap(object, TapReaction.jump);
+    effects.playObjectAudio(object);
+  }
 }

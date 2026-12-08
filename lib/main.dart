@@ -1,11 +1,14 @@
 import 'dart:async' show unawaited;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'data/content_repository.dart';
 import 'data/demo_content_seeder.dart';
+import 'platform/review_prompt.dart';
+import 'platform/device_orientations.dart';
 import 'presentation/screens/scene_list_screen.dart';
 import 'presentation/widgets/play_timer_scope.dart';
 
@@ -15,11 +18,12 @@ final _navigatorKey = GlobalKey<NavigatorState>();
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  // The app is designed for one orientation only (see the fixed portrait
-  // illustration/chrome layout in SceneScreen) — a young child rotating the
-  // device shouldn't spin the whole UI. Locking here (rather than only via
-  // platform manifests) also covers desktop/web debug runs.
-  unawaited(SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]));
+  // The app is portrait only (see the fixed portrait illustration/chrome
+  // layout in SceneScreen) — a young child rotating the device shouldn't
+  // spin the whole UI. Locking here (rather than only via platform
+  // manifests) also covers desktop/web debug runs. On iPad the lock only
+  // holds because Info.plist sets UIRequiresFullScreen.
+  unawaited(SystemChrome.setPreferredOrientations(preferredOrientationsFor(defaultTargetPlatform)));
   runApp(const YandeeApp());
 }
 
@@ -75,6 +79,8 @@ class _StartupScreenState extends State<_StartupScreen> {
   late final Future<void> _seeded = _seed();
 
   Future<void> _seed() async {
+    // Counts the days the app is opened on, for when to ask for a rating.
+    unawaited(ReviewPrompter.instance.recordPlayDay());
     final cacheRoot = await getApplicationDocumentsDirectory();
     await const DemoContentSeeder().seed(cacheRoot);
   }

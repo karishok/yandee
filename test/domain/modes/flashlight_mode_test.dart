@@ -117,4 +117,12 @@ void main() {
     expect(effects.announceObjectCalls, isEmpty);
     expect(effects.roundCompletedCalls, 1);
   });
+
+  test('the flashlight game has its own light: no tap reactions', () {
+    final effects = FakeSceneModeEffects();
+    final mode = FlashlightMode(objects: objects, effects: effects)..activate();
+    mode.onObjectTapped(fox);
+    mode.onObjectTapped(tree);
+    expect(effects.reactions, isEmpty);
+  });
 }

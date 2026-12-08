@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yandee/domain/models/object_rect.dart';
 import 'package:yandee/domain/models/scene_object.dart';
 import 'package:yandee/domain/modes/scene_mode_effects.dart';
+import 'package:yandee/domain/modes/tap_reaction.dart';
 import 'package:yandee/domain/modes/who_says_mode.dart';
 
 import '../../support/fake_scene_mode_effects.dart';
@@ -142,5 +143,44 @@ void main() {
     mode.repeatSound();
     expect(effects.hintThenRepeatSoundCalls, isEmpty);
     expect(effects.promptSoundCalls, hasLength(5));
+  });
+
+  group('what the eye sees', () {
+    test('the wrong object wobbles, any object with the asked-for label celebrates', () {
+      final effects = FakeSceneModeEffects();
+      final mode = start(effects);
+      mode.onObjectTapped(tree);
+      mode.onObjectTapped(cow2);
+      expect(effects.reactions, [
+        (object: tree, reaction: TapReaction.wrong),
+        (object: cow2, reaction: TapReaction.correct),
+      ]);
+      // Objects are equal by id alone, so only identity tells the tapped cow
+      // from the target.
+      expect(effects.reactions.last.object, same(cow2));
+    });
+
+    test('a tap while the praise is playing is answered with a plain jump and nothing else', () {
+      final effects = FakeSceneModeEffects()..systemPhraseGate = Completer<void>();
+      final mode = start(effects);
+      mode.onObjectTapped(cow);
+      mode.onObjectTapped(pig);
+      expect(effects.reactions.last, (object: pig, reaction: TapReaction.jump));
+      expect(effects.hintThenRepeatSoundCalls, isEmpty);
+      expect(mode.currentTarget, cow);
+      effects.systemPhraseGate!.complete();
+    });
+
+    test('a tap after the round is over is answered with a plain jump', () async {
+      final effects = FakeSceneModeEffects();
+      final mode = start(effects);
+      for (final object in [cow, pig, hen, horse, sheep]) {
+        await answer(mode, object);
+      }
+      expect(mode.isComplete, isTrue);
+      mode.onObjectTapped(duck);
+      expect(effects.reactions.last, (object: duck, reaction: TapReaction.jump));
+      expect(effects.hintThenRepeatSoundCalls, isEmpty);
+    });
   });
 }
