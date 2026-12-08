@@ -2,16 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yandee/domain/play_timer.dart';
 import 'package:yandee/platform/external_links.dart';
+import 'package:yandee/platform/review_prompt.dart';
 import 'package:yandee/presentation/screens/about_screen.dart';
 import 'package:yandee/presentation/screens/guided_access_screen.dart';
 import 'package:yandee/presentation/screens/parents_screen.dart';
 import 'package:yandee/presentation/widgets/play_timer_scope.dart';
+import '../../support/memory_review_prompt_storage.dart';
 import '../../support/screen_sizes.dart';
 
 class _Harness {
   final timer = PlayTimer();
   final opened = <Uri>[];
   var opens = true;
+  final reviewStorage = MemoryReviewPromptStorage();
+  late final reviewPrompter = ReviewPrompter(storage: reviewStorage, requestReview: () async => true);
 
   Widget build({TargetPlatform platform = TargetPlatform.iOS, String? installer}) => PlayTimerProvider(
         timer: timer,
@@ -24,6 +28,7 @@ class _Harness {
             readVersion: () async => '1.2.0 (5)',
             readInstaller: () async => installer,
             platform: platform,
+            reviewPrompter: reviewPrompter,
           ),
         ),
       );
@@ -109,6 +114,20 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('parents_rate_tile')));
     await tester.pumpAndSettle();
     expect(play.opened, [googlePlayUri]);
+  });
+
+  testWidgets('after opening the store page from the menu, the rating sheet is not asked for soon', (tester) async {
+    final h = _Harness();
+    await tester.pumpWidget(h.build());
+    await tester.tap(find.byKey(const ValueKey('parents_rate_tile')));
+    await tester.pumpAndSettle();
+    expect(h.reviewStorage.state.lastAskedAt, isNotNull);
+
+    final failed = _Harness()..opens = false;
+    await tester.pumpWidget(failed.build());
+    await tester.tap(find.byKey(const ValueKey('parents_rate_tile')));
+    await tester.pumpAndSettle();
+    expect(failed.reviewStorage.state.lastAskedAt, isNull);
   });
 
   testWidgets('«О приложении» opens the About screen', (tester) async {

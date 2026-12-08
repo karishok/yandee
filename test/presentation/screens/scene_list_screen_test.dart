@@ -8,12 +8,14 @@ import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:yandee/data/content_repository.dart';
 import 'package:yandee/presentation/screens/scene_list_screen.dart';
+import 'package:yandee/platform/review_prompt.dart';
 import 'package:yandee/domain/play_timer.dart';
 import 'package:yandee/presentation/screens/parental_gate_screen.dart';
 import 'package:yandee/presentation/screens/parents_screen.dart';
 import 'package:yandee/presentation/widgets/play_timer_scope.dart';
 
 import '../../support/fixture_assets.dart';
+import '../../support/memory_review_prompt_storage.dart';
 import '../../support/parental_gate_helper.dart';
 import '../../support/screen_sizes.dart';
 
@@ -173,6 +175,58 @@ void main() {
     await tester.pumpAndSettle();
     await solveParentalGate(tester);
     expect(find.byType(ParentsScreen), findsOneWidget);
+  });
+
+  testWidgets('leaving the parents menu asks the store for its rating sheet, when the time has come', (tester) async {
+    late Directory cacheRoot;
+    var requests = 0;
+    final storage = MemoryReviewPromptStorage(const ReviewPromptState(playDays: 3));
+    final prompter = ReviewPrompter(storage: storage, requestReview: () async {
+      requests++;
+      return true;
+    });
+
+    await tester.runAsync(() async {
+      cacheRoot = await Directory.systemTemp.createTemp('yandee_list_test_review_');
+      await _seedScene(cacheRoot, 'city', 'Город');
+      final repository = ContentRepository(
+        httpClient: MockClient((_) async => throw const SocketException('offline')),
+        baseUrl: Uri.parse('https://example.invalid/v1/'),
+        cacheRootProvider: () async => cacheRoot,
+      );
+
+      await tester.pumpWidget(PlayTimerProvider(
+        timer: PlayTimer(),
+        child: MaterialApp(home: SceneListScreen(contentRepository: repository, reviewPrompter: prompter)),
+      ));
+      await _pumpAndSettleReal(tester);
+    });
+    addTearDown(() => cacheRoot.delete(recursive: true));
+    await tester.pump();
+
+    // Closing the gate without solving it never asks: the child may be holding the phone.
+    await tester.tap(find.byKey(const ValueKey('settings_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('parental_gate_close')));
+    await tester.pumpAndSettle();
+    expect(requests, 0);
+
+    await tester.tap(find.byKey(const ValueKey('settings_button')));
+    await tester.pumpAndSettle();
+    await solveParentalGate(tester);
+    expect(requests, 0, reason: 'not while the parent is using the menu');
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(requests, 1);
+
+    // The next visit to the menu does not ask again.
+    await tester.tap(find.byKey(const ValueKey('settings_button')));
+    await tester.pumpAndSettle();
+    await solveParentalGate(tester);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(requests, 1);
   });
 
   testWidgets('a second tap on the settings button does not stack a second gate', (tester) async {

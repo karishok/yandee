@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'data/content_repository.dart';
 import 'data/demo_content_seeder.dart';
+import 'platform/review_prompt.dart';
 import 'platform/device_orientations.dart';
 import 'presentation/screens/scene_list_screen.dart';
 import 'presentation/widgets/play_timer_scope.dart';
@@ -78,6 +79,8 @@ class _StartupScreenState extends State<_StartupScreen> {
   late final Future<void> _seeded = _seed();
 
   Future<void> _seed() async {
+    // Counts the days the app is opened on, for when to ask for a rating.
+    unawaited(ReviewPrompter.instance.recordPlayDay());
     final cacheRoot = await getApplicationDocumentsDirectory();
     await const DemoContentSeeder().seed(cacheRoot);
   }

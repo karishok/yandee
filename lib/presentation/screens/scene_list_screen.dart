@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../data/cached_scene.dart';
 import '../../data/content_repository.dart';
 import '../../domain/shapes/shape_picture.dart';
+import '../../platform/review_prompt.dart';
 import '../monsters/monsters_thumbnail.dart';
 import '../shapes/shape_picture_view.dart';
 import 'monsters_screen.dart';
@@ -14,7 +15,7 @@ import 'scene_screen.dart';
 import 'shapes_screen.dart';
 
 class SceneListScreen extends StatefulWidget {
-  const SceneListScreen({super.key, required this.contentRepository, this.monstersScreenBuilder, this.shapesScreenBuilder});
+  const SceneListScreen({super.key, required this.contentRepository, this.monstersScreenBuilder, this.shapesScreenBuilder, this.reviewPrompter});
 
   final ContentRepository contentRepository;
 
@@ -25,6 +26,11 @@ class SceneListScreen extends StatefulWidget {
   /// Builds the screen the "Фигурки" card opens. Defaults to the real game;
   /// tests pass one that needs no audio plugin.
   final WidgetBuilder? shapesScreenBuilder;
+
+  /// Asks the store for its rating sheet when a parent leaves the parents
+  /// menu — the one moment the phone is surely in an adult's hands.
+  /// Defaults to [ReviewPrompter.instance].
+  final ReviewPrompter? reviewPrompter;
 
   @override
   State<SceneListScreen> createState() => _SceneListScreenState();
@@ -162,7 +168,9 @@ class _SceneListScreenState extends State<SceneListScreen> {
           final navigator = Navigator.of(context);
           try {
             if (!await passParentalGate(navigator)) return;
-            await navigator.push(MaterialPageRoute(builder: (_) => const ParentsScreen()));
+            final prompter = widget.reviewPrompter ?? ReviewPrompter.instance;
+            await navigator.push(MaterialPageRoute(builder: (_) => ParentsScreen(reviewPrompter: prompter)));
+            await prompter.maybeAsk();
           } finally {
             _gateOpen = false;
           }

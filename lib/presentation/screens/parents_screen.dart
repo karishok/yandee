@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../platform/external_links.dart';
+import '../../platform/review_prompt.dart';
 import '../widgets/max_width_body.dart';
 import '../widgets/play_timer_scope.dart';
 import 'about_screen.dart';
@@ -10,7 +11,7 @@ import 'guided_access_screen.dart';
 /// The parents menu, behind the parental gate: the play timer, locking the
 /// device into Yandee, writing to us, rating the app, and About.
 class ParentsScreen extends StatelessWidget {
-  const ParentsScreen({super.key, this.openLink, this.readVersion, this.readInstaller, this.platform});
+  const ParentsScreen({super.key, this.openLink, this.readVersion, this.readInstaller, this.platform, this.reviewPrompter});
 
   final LinkOpener? openLink;
   final AppVersionReader? readVersion;
@@ -21,6 +22,11 @@ class ParentsScreen extends StatelessWidget {
 
   /// Which store «Оценить» opens; defaults to the device's platform.
   final TargetPlatform? platform;
+
+  /// Told when the parent opens the store page themselves, so the rating
+  /// sheet doesn't follow on leaving the menu. Defaults to
+  /// [ReviewPrompter.instance].
+  final ReviewPrompter? reviewPrompter;
 
   LinkOpener get _openLink => openLink ?? openExternalLink;
 
@@ -49,7 +55,9 @@ class ParentsScreen extends StatelessWidget {
     final opened = await _openLink(storeReviewUri(platform ?? defaultTargetPlatform, installerStore: installer));
     if (!opened) {
       messenger.showSnackBar(const SnackBar(content: Text('Не удалось открыть магазин')));
+      return;
     }
+    await (reviewPrompter ?? ReviewPrompter.instance).markAsked();
   }
 
   @override
