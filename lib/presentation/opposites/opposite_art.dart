@@ -18,8 +18,9 @@ class OppositeArt extends StatelessWidget {
 
   /// The pictures this widget can draw.
   static const ids = {
-    'big', 'small', 'long', 'short', 'hot', 'cold', 'tall', 'low', 'light', 'heavy',
-    'full', 'empty', 'happy', 'sad', 'fast', 'slow', 'open', 'closed', 'thick', 'thin',
+    'big', 'small', 'hot', 'cold', 'wet', 'dry', 'clean', 'dirty', 'open', 'closed',
+    'full', 'empty', 'loud', 'quiet', 'fast', 'slow', 'happy', 'sad', 'long', 'short',
+    'tall', 'low', 'light', 'heavy', 'soft', 'hard', 'fat', 'thin', 'many', 'few',
   };
 
   @override
@@ -33,7 +34,6 @@ const _blue = Color(0xFF3F8FD8);
 const _yellow = Color(0xFFF6C447);
 const _green = Color(0xFF5DAA4F);
 const _orange = Color(0xFFF08A3A);
-const _purple = Color(0xFF9A6CC9);
 const _pink = Color(0xFFEF8FB0);
 const _brown = Color(0xFFA8703F);
 const _lightBrown = Color(0xFFE7B98A);
@@ -60,45 +60,65 @@ class _ArtPainter extends CustomPainter {
     final c = _Pen(canvas);
     switch (id) {
       case 'big':
-        _sittingBear(c, 1);
+        _elephant(c);
       case 'small':
-        _sittingBear(c, .42);
-      case 'long':
-        _train(c, 3);
-      case 'short':
-        _train(c, 1);
+        _ladybug(c);
       case 'hot':
         _mug(c);
       case 'cold':
         _snowman(c);
-      case 'tall':
-        _tower(c, 5);
-      case 'low':
-        _tower(c, 2);
-      case 'light':
-        _balloon(c);
-      case 'heavy':
-        _stone(c);
-      case 'full':
-        _glass(c, full: true);
-      case 'empty':
-        _glass(c, full: false);
-      case 'happy':
-        _bear(c, happy: true);
-      case 'sad':
-        _bear(c, happy: false);
-      case 'fast':
-        _car(c);
-      case 'slow':
-        _snail(c);
+      case 'wet':
+        _puppy(c, wet: true);
+      case 'dry':
+        _puppy(c, umbrella: true);
+      case 'clean':
+        _puppy(c, bubbles: true);
+      case 'dirty':
+        _puppy(c, mud: true);
       case 'open':
         _box(c, open: true);
       case 'closed':
         _box(c, open: false);
-      case 'thick':
-        _pencil(c, 30);
+      case 'full':
+        _glass(c, full: true);
+      case 'empty':
+        _glass(c, full: false);
+      case 'loud':
+        _drum(c);
+      case 'quiet':
+        _mouse(c);
+      case 'fast':
+        _car(c);
+      case 'slow':
+        _snail(c);
+      case 'happy':
+        _bear(c, happy: true);
+      case 'sad':
+        _bear(c, happy: false);
+      case 'long':
+        _train(c, 3);
+      case 'short':
+        _train(c, 1);
+      case 'tall':
+        _tree(c);
+      case 'low':
+        _bush(c);
+      case 'light':
+        _balloon(c);
+      case 'heavy':
+        _stone(c);
+      case 'soft':
+        _pillow(c);
+      case 'hard':
+        _cube(c);
+      case 'fat':
+        _cat(c, fat: true);
       case 'thin':
-        _pencil(c, 10);
+        _cat(c, fat: false);
+      case 'many':
+        _apples(c, many: true);
+      case 'few':
+        _apples(c, many: false);
     }
     canvas.restore();
   }
@@ -147,66 +167,6 @@ class _Pen {
 }
 
 // ------------------------------------------------------------- the pictures
-
-/// A teddy bear sitting on the ground, [k] times its full size: the big
-/// bear and the little one are the same bear, so only the size differs.
-void _sittingBear(_Pen c, double k) {
-  Offset at(double x, double y) => Offset(100 + x * k, _ground - y * k);
-  Rect oval(double x, double y, double w, double h) => Rect.fromCenter(center: at(x, y), width: w * k, height: h * k);
-  final line = 3 * math.sqrt(k).clamp(.7, 1.0);
-  c.groundShadow(100, 130 * k);
-  // Body and belly.
-  c.shape(Path()..addOval(oval(0, 40, 92, 80)), _brown, line: line);
-  c.shape(Path()..addOval(oval(0, 36, 52, 48)), _lightBrown, line: 0);
-  // Arms.
-  for (final side in [-1.0, 1.0]) {
-    c.shape(Path()..addOval(oval(side * 44, 48, 24, 40)), _brown, line: line);
-  }
-  // Feet, soles to us.
-  for (final side in [-1.0, 1.0]) {
-    c.shape(Path()..addOval(oval(side * 28, 12, 36, 26)), _brown, line: line);
-    c.shape(Path()..addOval(oval(side * 28, 12, 20, 14)), _lightBrown, line: 0);
-  }
-  // Head.
-  for (final side in [-1.0, 1.0]) {
-    c.shape(Path()..addOval(oval(side * 30, 128, 26, 26)), _brown, line: line);
-    c.shape(Path()..addOval(oval(side * 30, 128, 13, 13)), _lightBrown, line: 0);
-  }
-  c.shape(Path()..addOval(oval(0, 102, 84, 70)), _brown, line: line);
-  c.shape(Path()..addOval(oval(0, 90, 38, 28)), _lightBrown, line: 0);
-  c.shape(Path()..addOval(oval(0, 96, 14, 9)), _ink, line: 0);
-  for (final side in [-1.0, 1.0]) {
-    c.dot(at(side * 17, 110), 4 * k + .8);
-    c.dot(at(side * 17 + 1.5, 111.5), 1.4 * k + .3, _white);
-  }
-  c.outline(
-      Path()
-        ..moveTo(at(-8, 86).dx, at(-8, 86).dy)
-        ..quadraticBezierTo(at(0, 80).dx, at(0, 80).dy, at(8, 86).dx, at(8, 86).dy),
-      width: line * .9);
-}
-
-void _ball(_Pen c, double r) {
-  final center = Offset(100, _ground - r);
-  c.groundShadow(100, r * 1.6);
-  final ball = Path()..addOval(Rect.fromCircle(center: center, radius: r));
-  c.fill(ball, _red);
-  c.canvas
-    ..save()
-    ..clipPath(ball);
-  // Two curved stripes across the ball.
-  for (final (dx, color) in [(-1.25, _yellow), (1.25, _blue)]) {
-    c.canvas.drawOval(
-        Rect.fromCenter(center: center + Offset(r * dx, 0), width: r * 2.2, height: r * 2.6),
-        Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = r * .28);
-  }
-  c.canvas.restore();
-  c.highlight(center + Offset(-r * .4, -r * .45), r * .42, r * .26);
-  c.outline(ball);
-}
 
 void _train(_Pen c, int wagons) {
   const engine = 54.0, wagon = 40.0, gap = 6.0;
@@ -308,17 +268,6 @@ void _snowman(_Pen c) {
       final d = Offset.fromDirection(a * math.pi / 3, 8);
       c.canvas.drawLine(p - d, p + d, Paint()..color = _lightBlue..strokeWidth = 3..strokeCap = StrokeCap.round);
     }
-  }
-}
-
-void _tower(_Pen c, int blocks) {
-  const side = 26.0;
-  const colors = [_red, _yellow, _blue, _green, _purple];
-  c.groundShadow(100, 60);
-  for (var i = 0; i < blocks; i++) {
-    final rect = Rect.fromLTWH(100 - 24, _ground - (i + 1) * side, 48, side);
-    c.rrect(rect, 4, colors[i % colors.length]);
-    c.rrect(rect.deflate(7), 2, const Color(0x44FFFFFF), line: 0);
   }
 }
 
@@ -553,32 +502,389 @@ void _box(_Pen c, {required bool open}) {
   }
 }
 
-void _pencil(_Pen c, double thickness) {
-  final y = 96.0;
-  final top = y - thickness / 2, bottom = y + thickness / 2;
-  const left = 30.0, right = 176.0;
-  final tip = left + 14 + thickness * .7;
-  // The line it drew, as thick as the pencil's lead.
-  c.canvas.drawLine(Offset(22, _ground - 8), const Offset(178, _ground - 8),
-      Paint()..color = _purple..strokeWidth = thickness * .45..strokeCap = StrokeCap.round);
-  c.rrect(Rect.fromLTRB(right - 14, top, right, bottom), math.min(5, thickness / 3), _pink);
-  c.rrect(Rect.fromLTRB(right - 22, top, right - 12, bottom), 0, _grey, line: 2);
-  c.shape(Path()..addRect(Rect.fromLTRB(tip, top, right - 22, bottom)), _purple);
-  c.shape(
-      Path()
-        ..moveTo(tip, top)
-        ..lineTo(left, y)
-        ..lineTo(tip, bottom)
-        ..close(),
-      const Color(0xFFF3D3A8),
-      line: 2.5);
-  final lead = (tip - left) * .38;
-  c.shape(
-      Path()
-        ..moveTo(left + lead, y - thickness / 2 * .38)
-        ..lineTo(left, y)
-        ..lineTo(left + lead, y + thickness / 2 * .38)
-        ..close(),
-      _purple,
-      line: 2);
+// ------------------------------------------------------- the newer pictures
+
+const _elephantGrey = Color(0xFFA9B4C2);
+const _fur = Color(0xFFF4E3C8);
+const _mud = Color(0xFF7A5232);
+
+/// The outline of several overlapping ovals, as one shape.
+Path _blob(List<Rect> ovals) => ovals
+    .map((rect) => Path()..addOval(rect))
+    .reduce((a, b) => Path.combine(PathOperation.union, a, b));
+
+Path _ellipse(double cx, double cy, double w, double h) =>
+    Path()..addOval(Rect.fromCenter(center: Offset(cx, cy), width: w, height: h));
+
+/// A big elephant, filling the board: «Большой» without a comparison.
+void _elephant(_Pen c) {
+  c.groundShadow(104, 150);
+  c.outline(Path()..moveTo(168, 92)..quadraticBezierTo(182, 104, 176, 120), width: 4); // tail
+  for (final x in [74.0, 96.0, 130.0, 152.0]) {
+    c.rrect(Rect.fromLTRB(x - 11, 104, x + 11, _ground), 8, _elephantGrey);
+  }
+  c.shape(_ellipse(114, 92, 116, 76), _elephantGrey);
+  final trunk = Path()
+    ..moveTo(40, 82)
+    ..cubicTo(22, 96, 18, 124, 22, 138)
+    ..quadraticBezierTo(24, 146, 32, 142)
+    ..cubicTo(32, 126, 40, 110, 58, 100)
+    ..close();
+  c.shape(trunk, _elephantGrey);
+  c.circle(const Offset(56, 70), 32, _elephantGrey);
+  c.shape(_ellipse(84, 72, 40, 54), _elephantGrey);
+  c.fill(_ellipse(84, 72, 26, 38), const Color(0xFFF2B8C6));
+  c.dot(const Offset(48, 64), 4.5);
+  c.dot(const Offset(49.5, 62.5), 1.5, _white);
+  c.fill(_ellipse(38, 76, 8, 5), const Color(0x66EF8FB0));
+}
+
+/// A ladybird on a leaf: as small a creature as a child knows.
+void _ladybug(_Pen c) {
+  final leaf = Path()
+    ..moveTo(52, _ground - 4)
+    ..quadraticBezierTo(100, 112, 150, _ground - 4)
+    ..quadraticBezierTo(100, _ground + 10, 52, _ground - 4)
+    ..close();
+  c.shape(leaf, _green);
+  c.outline(Path()..moveTo(58, _ground - 4)..lineTo(144, _ground - 4), width: 2, color: const Color(0xFF3F8A45));
+  const center = Offset(100, 128);
+  c.circle(center + const Offset(-15, 0), 8, _ink, line: 0);
+  c.circle(center, 15, _red);
+  c.canvas.drawLine(center + const Offset(0, -15), center + const Offset(0, 15), Paint()..color = _ink..strokeWidth = 2);
+  for (final d in const [Offset(-7, -6), Offset(7, -5), Offset(-6, 7), Offset(8, 7)]) {
+    c.dot(center + d, 3);
+  }
+  c.dot(center + const Offset(-18, -2), 1.6, _white);
+}
+
+/// The puppy of the wet/dry and clean/dirty pairs: the same dog each time.
+void _puppy(_Pen c, {bool wet = false, bool umbrella = false, bool bubbles = false, bool mud = false}) {
+  final fur = wet ? const Color(0xFFE2D6C4) : _fur;
+  if (wet || umbrella) _rain(c, umbrella: umbrella);
+  if (wet) {
+    c.fill(_ellipse(100, _ground, 140, 16), const Color(0xFFBFE3F5));
+  } else if (mud) {
+    c.shape(_ellipse(100, _ground, 150, 18), _mud, line: 0);
+  } else {
+    c.groundShadow(100, 100);
+  }
+  // Tail.
+  c.outline(Path()..moveTo(126, 134)..quadraticBezierTo(150, 128, 148, 102), width: 9, color: _ink);
+  c.outline(Path()..moveTo(126, 134)..quadraticBezierTo(150, 128, 148, 102), width: 5, color: _brown);
+  c.shape(_ellipse(100, 118, 66, 62), fur);
+  for (final x in [90.0, 110.0]) {
+    c.rrect(Rect.fromLTWH(x - 7, 118, 14, 32), 7, fur);
+  }
+  // Ears, hanging (flat to the head when wet).
+  for (final side in [-1.0, 1.0]) {
+    c.canvas.save();
+    c.canvas.translate(100 + side * 27, 70);
+    c.canvas.rotate(side * (wet ? .08 : .3));
+    c.shape(_ellipse(0, 6, 18, 38), _brown);
+    c.canvas.restore();
+  }
+  c.circle(const Offset(100, 68), 29, fur);
+  c.fill(_ellipse(111, 61, 16, 14), const Color(0xFFD9A46A));
+  c.shape(_ellipse(100, 81, 30, 20), const Color(0xFFFFF7EA), line: 0);
+  c.shape(_ellipse(100, 75, 11, 7), _ink, line: 0);
+  c.outline(Path()..moveTo(94, 84)..quadraticBezierTo(100, 89, 106, 84), width: 2.2);
+  for (final x in [89.0, 111.0]) {
+    if (wet) {
+      // Eyes squeezed shut against the rain.
+      c.outline(Path()..moveTo(x - 4, 63)..quadraticBezierTo(x, 66, x + 4, 63), width: 2.5);
+    } else {
+      c.dot(Offset(x, 63), 3.8);
+      c.dot(Offset(x + 1.2, 61.8), 1.2, _white);
+    }
+  }
+  if (!wet && !mud) c.fill(_ellipse(100, 92, 8, 9), _pink); // tongue out
+  if (wet) {
+    for (final d in const [Offset(62, 92), Offset(140, 86), Offset(70, 124), Offset(134, 122)]) {
+      c.shape(_drop(d, 5), _lightBlue, line: 1.5);
+    }
+  }
+  if (mud) {
+    // Splats of mud: a few lumps run together, with drips.
+    for (final (x, y, k) in const [
+      (88.0, 112.0, 1.2), (116.0, 128.0, 1.0), (90.0, 146.0, .8), (112.0, 146.0, .8),
+      (88.0, 54.0, .7), (122.0, 82.0, .6), (72.0, 100.0, .6),
+    ]) {
+      c.fill(
+          _blob([
+            Rect.fromCenter(center: Offset(x, y), width: 14 * k, height: 11 * k),
+            Rect.fromCenter(center: Offset(x + 6 * k, y + 3 * k), width: 9 * k, height: 8 * k),
+            Rect.fromCenter(center: Offset(x - 6 * k, y + 2 * k), width: 8 * k, height: 7 * k),
+            Rect.fromCenter(center: Offset(x + 1, y + 8 * k), width: 4 * k, height: 10 * k),
+          ]),
+          _mud);
+    }
+    for (final d in const [Offset(46, 120), Offset(156, 130), Offset(150, 112), Offset(52, 102)]) {
+      c.dot(d, 4, _mud);
+    }
+  }
+  if (bubbles) {
+    for (final (x, y, r) in const [(54.0, 70.0, 10.0), (148.0, 60.0, 12.0), (44.0, 112.0, 7.0), (158.0, 100.0, 8.0), (128.0, 28.0, 6.0)]) {
+      c.circle(Offset(x, y), r, const Color(0x55BFE6F7), line: 2);
+      c.dot(Offset(x - r * .35, y - r * .35), r * .25, _white);
+    }
+    for (final p in const [Offset(70, 36), Offset(160, 136), Offset(40, 144)]) {
+      _sparkle(c, p, 8);
+    }
+  }
+}
+
+Path _drop(Offset at, double r) => Path()
+  ..moveTo(at.dx, at.dy - r * 2)
+  ..quadraticBezierTo(at.dx - r * 1.2, at.dy - r * .2, at.dx, at.dy + r)
+  ..quadraticBezierTo(at.dx + r * 1.2, at.dy - r * .2, at.dx, at.dy - r * 2)
+  ..close();
+
+void _sparkle(_Pen c, Offset p, double r) {
+  final star = Path()
+    ..moveTo(p.dx, p.dy - r)
+    ..quadraticBezierTo(p.dx, p.dy, p.dx + r, p.dy)
+    ..quadraticBezierTo(p.dx, p.dy, p.dx, p.dy + r)
+    ..quadraticBezierTo(p.dx, p.dy, p.dx - r, p.dy)
+    ..quadraticBezierTo(p.dx, p.dy, p.dx, p.dy - r)
+    ..close();
+  c.fill(star, _yellow);
+}
+
+/// A rain cloud; under an umbrella, the rain misses the dog.
+void _rain(_Pen c, {required bool umbrella}) {
+  final cloud = Path()
+    ..addOval(const Rect.fromLTWH(56, 2, 40, 28))
+    ..addOval(const Rect.fromLTWH(80, -6, 44, 36))
+    ..addOval(const Rect.fromLTWH(110, 4, 36, 26));
+  c.fill(cloud, const Color(0xFFB9C3CE));
+  final rain = Paint()
+    ..color = _lightBlue
+    ..strokeWidth = 3
+    ..strokeCap = StrokeCap.round;
+  for (var i = 0; i < 9; i++) {
+    final x = 30.0 + i * 18;
+    if (umbrella && x > 40 && x < 160) {
+      // Drops bouncing off the top of the umbrella.
+      continue;
+    }
+    for (final y in [38.0, 70.0, 102.0]) {
+      final dy = y + (i.isEven ? 0 : 14);
+      c.canvas.drawLine(Offset(x, dy), Offset(x - 3, dy + 10), rain);
+    }
+  }
+  if (umbrella) {
+    final canopy = Path()
+      ..moveTo(42, 44)
+      ..quadraticBezierTo(100, -14, 158, 44)
+      ..quadraticBezierTo(148, 38, 138, 44)
+      ..quadraticBezierTo(129, 38, 120, 44)
+      ..quadraticBezierTo(110, 38, 100, 44)
+      ..quadraticBezierTo(90, 38, 80, 44)
+      ..quadraticBezierTo(71, 38, 62, 44)
+      ..quadraticBezierTo(52, 38, 42, 44)
+      ..close();
+    c.canvas.drawLine(const Offset(100, 16), const Offset(100, 42), Paint()..color = _ink..strokeWidth = 3);
+    c.shape(canopy, _red);
+    c.outline(Path()..moveTo(100, 16)..lineTo(80, 44)..moveTo(100, 16)..lineTo(120, 44), width: 2);
+  }
+}
+
+/// A drum being hit, with the bang drawn round it.
+void _drum(_Pen c) {
+  c.groundShadow(100, 110);
+  // The bang: a jagged burst behind the drum.
+  final burst = Path();
+  for (var i = 0; i < 24; i++) {
+    final r = i.isEven ? 78.0 : 58.0;
+    final a = i * math.pi / 12;
+    final p = Offset(100 + math.cos(a) * r * 1.15, 86 + math.sin(a) * r * .9);
+    i == 0 ? burst.moveTo(p.dx, p.dy) : burst.lineTo(p.dx, p.dy);
+  }
+  c.shape(burst..close(), const Color(0xFFFFE08A), line: 2);
+  final body = Path()
+    ..moveTo(56, 92)
+    ..lineTo(56, 136)
+    ..quadraticBezierTo(100, 158, 144, 136)
+    ..lineTo(144, 92)
+    ..close();
+  c.shape(body, _red);
+  final zig = Path()..moveTo(56, 100);
+  for (var i = 1; i <= 8; i++) {
+    zig.lineTo(56 + i * 11, i.isEven ? 100 : 138 + (i - 4).abs() * -1.5);
+  }
+  c.outline(zig, width: 2.5, color: _yellow);
+  c.shape(_ellipse(100, 92, 88, 24), _white);
+  for (final (x0, y0, x1, y1) in const [(52.0, 30.0, 88.0, 86.0), (150.0, 34.0, 114.0, 86.0)]) {
+    c.canvas.drawLine(Offset(x0, y0), Offset(x1, y1), Paint()..color = _ink..strokeWidth = 8..strokeCap = StrokeCap.round);
+    c.canvas.drawLine(Offset(x0, y0), Offset(x1, y1), Paint()..color = _lightBrown..strokeWidth = 4.5..strokeCap = StrokeCap.round);
+    c.circle(Offset(x1, y1 - 2), 6, _brown, line: 2);
+  }
+}
+
+/// A mouse tiptoeing: the quietest thing there is.
+void _mouse(_Pen c) {
+  c.groundShadow(96, 90);
+  c.outline(Path()..moveTo(140, 136)..cubicTo(176, 140, 178, 108, 160, 104), width: 3, color: const Color(0xFFD98FA8));
+  final body = Path()
+    ..moveTo(52, 132)
+    ..cubicTo(56, 96, 96, 84, 124, 98)
+    ..cubicTo(148, 110, 150, 140, 136, 142)
+    ..lineTo(64, 142)
+    ..quadraticBezierTo(50, 142, 52, 132)
+    ..close();
+  c.shape(body, _grey);
+  for (final x in [74.0, 120.0]) {
+    c.shape(_ellipse(x, 146, 16, 8), _pink, line: 2);
+  }
+  c.circle(const Offset(66, 88), 18, _grey);
+  c.fill(_ellipse(66, 88, 22, 22), const Color(0xFFF2B8C6));
+  c.circle(const Offset(62, 104), 0.01, _grey, line: 0);
+  final head = Path()
+    ..moveTo(86, 98)
+    ..quadraticBezierTo(60, 92, 36, 114)
+    ..quadraticBezierTo(60, 126, 86, 120)
+    ..close();
+  c.shape(head, _grey);
+  c.dot(const Offset(36, 114), 4, _pink);
+  c.dot(const Offset(58, 106), 3.2);
+  for (final dy in [-4.0, 2.0]) {
+    c.outline(Path()..moveTo(44, 114)..lineTo(28, 110 + dy * 2), width: 1.2);
+  }
+  // "Shh": three small soft dots of sound, fading.
+  for (final (i, p) in const [Offset(30, 70), Offset(22, 58), Offset(16, 46)].indexed) {
+    c.dot(p, 3.5 - i, const Color(0xFFB8B0A8));
+  }
+}
+
+void _tree(_Pen c) {
+  c.groundShadow(100, 80);
+  c.rrect(const Rect.fromLTRB(91, 70, 109, _ground), 3, _brown);
+  final crown = _blob(const [
+    Rect.fromLTWH(62, 2, 76, 60),
+    Rect.fromLTWH(46, 34, 60, 50),
+    Rect.fromLTWH(94, 34, 60, 50),
+    Rect.fromLTWH(66, 46, 68, 44),
+  ]);
+  c.shape(crown, _green);
+  c.fill(_ellipse(84, 26, 18, 12), const Color(0x44FFFFFF));
+}
+
+void _bush(_Pen c) {
+  c.groundShadow(100, 120);
+  final bush = _blob(const [
+    Rect.fromLTWH(48, 116, 44, 36),
+    Rect.fromLTWH(74, 106, 52, 46),
+    Rect.fromLTWH(108, 116, 44, 36),
+  ]);
+  c.shape(bush, _green);
+  for (final p in const [Offset(70, 130), Offset(98, 122), Offset(128, 132), Offset(110, 140)]) {
+    c.circle(p, 4, _red, line: 1.5);
+  }
+}
+
+void _pillow(_Pen c) {
+  c.groundShadow(100, 150);
+  final pillow = Path()
+    ..moveTo(28, 92)
+    ..quadraticBezierTo(100, 76, 172, 92)
+    ..quadraticBezierTo(184, 120, 172, 146)
+    ..quadraticBezierTo(100, 158, 28, 146)
+    ..quadraticBezierTo(16, 120, 28, 92)
+    ..close();
+  c.shape(pillow, const Color(0xFFF6C9D8));
+  c.outline(Path()..moveTo(62, 110)..quadraticBezierTo(100, 130, 138, 110), width: 2, color: const Color(0xFFD98FA8));
+  c.dot(const Offset(100, 122), 4, _white);
+  for (final p in const [Offset(28, 92), Offset(172, 92), Offset(172, 146), Offset(28, 146)]) {
+    c.dot(p, 4, const Color(0xFFD98FA8));
+  }
+}
+
+/// A wooden block — knock on it, it's hard.
+void _cube(_Pen c) {
+  c.groundShadow(100, 120);
+  const front = Rect.fromLTRB(52, 78, 124, _ground);
+  final top = Path()
+    ..moveTo(52, 78)
+    ..lineTo(80, 56)
+    ..lineTo(152, 56)
+    ..lineTo(124, 78)
+    ..close();
+  final side = Path()
+    ..moveTo(124, 78)
+    ..lineTo(152, 56)
+    ..lineTo(152, 128)
+    ..lineTo(124, _ground)
+    ..close();
+  c.shape(Path()..addRect(front), _orange);
+  c.shape(top, const Color(0xFFF6B77A));
+  c.shape(side, const Color(0xFFC96E2A));
+  c.shape(_ellipse(88, 114, 30, 30), _yellow, line: 2.5);
+  // "Knock knock" marks.
+  for (final (x, y) in const [(34.0, 66.0), (26.0, 84.0)]) {
+    c.canvas.drawLine(Offset(x, y), Offset(x + 12, y + 4), Paint()..color = _ink..strokeWidth = 3..strokeCap = StrokeCap.round);
+  }
+}
+
+void _cat(_Pen c, {required bool fat}) {
+  const ginger = Color(0xFFF2A65A);
+  final w = fat ? 116.0 : 46.0;
+  final headR = fat ? 30.0 : 24.0;
+  c.groundShadow(100, w + 20);
+  c.outline(Path()..moveTo(100 + w / 2 - 6, 142)..quadraticBezierTo(100 + w / 2 + 30, 140, 100 + w / 2 + 22, 104), width: 10);
+  c.outline(Path()..moveTo(100 + w / 2 - 6, 142)..quadraticBezierTo(100 + w / 2 + 30, 140, 100 + w / 2 + 22, 104), width: 6, color: ginger);
+  c.shape(_ellipse(100, 112, w, 78), ginger);
+  c.fill(_ellipse(100, 120, w * .5, 46), const Color(0xFFFFE3C4));
+  for (final x in [-1.0, 1.0]) {
+    c.shape(_ellipse(100 + x * w * .2, _ground - 4, fat ? 26 : 14, 10), ginger, line: 2.5);
+  }
+  final headY = 70.0 - (fat ? 0 : 6);
+  for (final side in [-1.0, 1.0]) {
+    c.shape(
+        Path()
+          ..moveTo(100 + side * headR * .9, headY - headR * .2)
+          ..lineTo(100 + side * headR * .75, headY - headR * 1.3)
+          ..lineTo(100 + side * headR * .15, headY - headR * .85)
+          ..close(),
+        ginger);
+  }
+  c.circle(Offset(100, headY), headR, ginger);
+  for (final side in [-1.0, 1.0]) {
+    c.dot(Offset(100 + side * headR * .38, headY - 3), 3.6);
+    for (final dy in [-2.0, 4.0]) {
+      c.outline(Path()..moveTo(100 + side * headR * .45, headY + 8)..lineTo(100 + side * (headR + 12), headY + 6 + dy), width: 1.3);
+    }
+  }
+  c.shape(Path()..moveTo(96, headY + 5)..lineTo(104, headY + 5)..lineTo(100, headY + 10)..close(), _pink, line: 1.5);
+  // Stripes on the forehead.
+  for (final dx in [-6.0, 0.0, 6.0]) {
+    c.outline(Path()..moveTo(100 + dx, headY - headR * .9)..lineTo(100 + dx * .8, headY - headR * .55), width: 2.5, color: const Color(0xFFC9762E));
+  }
+}
+
+void _apple(_Pen c, Offset at, double r) {
+  c.outline(Path()..moveTo(at.dx, at.dy - r * .8)..quadraticBezierTo(at.dx + 2, at.dy - r * 1.3, at.dx + 4, at.dy - r * 1.4), width: 3);
+  final apple = Path()
+    ..moveTo(at.dx, at.dy - r * .75)
+    ..cubicTo(at.dx + r * 1.3, at.dy - r * 1.3, at.dx + r * 1.3, at.dy + r, at.dx, at.dy + r)
+    ..cubicTo(at.dx - r * 1.3, at.dy + r, at.dx - r * 1.3, at.dy - r * 1.3, at.dx, at.dy - r * .75)
+    ..close();
+  c.shape(apple, _red, line: 2.5);
+  c.shape(_ellipse(at.dx + r * .45, at.dy - r * 1.05, r * .7, r * .35), _green, line: 1.5);
+  c.fill(_ellipse(at.dx - r * .4, at.dy - r * .25, r * .3, r * .5), const Color(0x66FFFFFF));
+}
+
+void _apples(_Pen c, {required bool many}) {
+  c.shape(_ellipse(100, _ground - 4, 170, 22), _white);
+  const r = 15.0;
+  final spots = many
+      ? const [
+          Offset(46, 128), Offset(78, 130), Offset(110, 131), Offset(142, 129), Offset(166, 126),
+          Offset(62, 102), Offset(94, 104), Offset(126, 103), Offset(152, 100),
+          Offset(78, 76), Offset(110, 77), Offset(138, 74), Offset(96, 50), Offset(124, 50),
+        ]
+      : const [Offset(100, 128)];
+  for (final p in spots) {
+    _apple(c, p, r);
+  }
 }
