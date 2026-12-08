@@ -40,6 +40,8 @@ flutter:
     - assets/audio/shapes/
     # "Противоположности": the stand-in computer voice, until recorded.
     - assets/audio/opposites_tts/
+    # "Счёт": the stand-in computer voice, until recorded.
+    - assets/audio/counting_tts/
     - assets/shapes/backgrounds/
     - assets/demo_content/home/
     - assets/demo_content/kitchen/
