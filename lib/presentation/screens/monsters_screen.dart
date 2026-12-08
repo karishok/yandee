@@ -10,6 +10,7 @@ import '../../domain/monsters/monster_color.dart';
 import '../../domain/monsters/monster_food.dart';
 import '../../domain/monsters/monster_phrases.dart';
 import '../../domain/monsters/monsters_game.dart';
+import '../../platform/usage_stats.dart';
 import '../monsters/monster_art.dart';
 import '../monsters/monster_figure.dart';
 
@@ -193,6 +194,7 @@ class _MonstersScreenState extends State<MonstersScreen> with SingleTickerProvid
       final path = _flightPath;
       if (path != null) _floating.value = path(_flight.value);
     });
+    UsageStats.instance.count('colors.open');
     _startGame();
   }
 
@@ -439,6 +441,7 @@ class _MonstersScreenState extends State<MonstersScreen> with SingleTickerProvid
     if (_stale(session)) return;
 
     final result = _game.feed(traySlot: slot, seat: seat);
+    UsageStats.instance.count('colors.feed.${UsageStatsPolicy.part(food.kind.fileId)}.${result.accepted ? 'ok' : 'no'}');
     setState(() {
       _mouths.remove(seat);
       _lookAt = null;

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yandee/domain/play_timer.dart';
 import 'package:yandee/platform/external_links.dart';
 import 'package:yandee/platform/review_prompt.dart';
+import 'package:yandee/platform/usage_stats.dart';
 import 'package:yandee/presentation/screens/about_screen.dart';
 import 'package:yandee/presentation/screens/guided_access_screen.dart';
 import 'package:yandee/presentation/screens/parents_screen.dart';
@@ -11,6 +12,9 @@ import '../../support/memory_review_prompt_storage.dart';
 import '../../support/screen_sizes.dart';
 
 class _Harness {
+  _Harness({UsageStats? usageStats}) : usageStats = usageStats ?? UsageStats();
+
+  final UsageStats usageStats;
   final timer = PlayTimer();
   final opened = <Uri>[];
   var opens = true;
@@ -29,6 +33,7 @@ class _Harness {
             readInstaller: () async => installer,
             platform: platform,
             reviewPrompter: reviewPrompter,
+            usageStats: usageStats,
           ),
         ),
       );
@@ -51,6 +56,22 @@ void main() {
     for (final key in ['settings_guided_access_tile', 'parents_feedback_tile', 'parents_rate_tile', 'parents_about_tile']) {
       expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
     }
+  });
+
+  testWidgets('the anonymous statistics switch turns counting off and on', (tester) async {
+    final stats = UsageStats();
+    await tester.pumpWidget(_Harness(usageStats: stats).build());
+    final tile = find.byKey(const ValueKey('parents_usage_stats_switch'));
+    await tester.ensureVisible(tile);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+    await tester.tap(tile);
+    await tester.pump();
+    expect(stats.enabled, isFalse);
+    expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+    await tester.tap(tile);
+    await tester.pump();
+    expect(stats.enabled, isTrue);
   });
 
   testWidgets('choosing 15 minutes starts the timer and shows what is left; «Выкл» stops it', (tester) async {

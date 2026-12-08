@@ -28,7 +28,7 @@ A small public website for the Yandee game (iOS and Android), hosted at `yandee-
 - "Четыре способа играть": Explore, Find, «Кто это?» and «Фонарик», each with a screenshot. The screenshots (`dist/assets/shots/`, 600×1299) are rendered from the app's own widgets in a Flutter widget test at 393×852 pt, ×3, Roboto font; they are not simulator captures.
 - "Десять знакомых мест": the ten scenes (more than 100 words), using the in-app illustrations.
 - "Цвета и формы": «Монстрики» (11 colours) and «Фигурки» (10 shapes).
-- "Родителям": no ads or purchases, no sign-up or data collection, works offline, the parents menu (play timer, app-pinning hint).
+- "Родителям": no ads or purchases, no sign-up or tracking (only anonymous usage counters, which a parent can turn off), works offline, the parents menu (play timer, app-pinning hint).
 - Never mention the realistic («как в жизни») pictures: they were removed in 1.4.1.
 - Download band repeating the store buttons; footer with the contact email and a link to `/terms`.
 
@@ -36,7 +36,8 @@ A small public website for the Yandee game (iOS and Android), hosted at `yandee-
 
 - Introductory scope: the game is intended for young children and is used with parental supervision.
 - Usage terms: ordinary personal, non-commercial use; no reverse engineering or misuse of the app.
-- Privacy section: no accounts, advertising, in-app purchases, analytics, server-side data collection, device permissions, or personal-data transmission.
+- Privacy section: no accounts, advertising, in-app purchases, third-party analytics, device permissions, or personal-data transmission.
+- «Анонимная статистика» (`#stats`, from app 1.5): per-day counters of what was opened and tapped, no identifiers, sent once a day to our own server at yandee-app.ru (which keeps no IPs), can be turned off in the parents menu. See `docs/usage_stats.md`.
 - Separate sections for children, the app stores' own data processing, and the website itself (static, no cookies or counters; standard server logs).
 - Contact email: `babaliants@gmail.com`.
 - A visible effective date (update it whenever the text changes) and a short English summary for the App Store listing.
@@ -47,7 +48,7 @@ A small public website for the Yandee game (iOS and Android), hosted at `yandee-
 
 ## Technical approach
 
-- Static two-route site with no server, analytics, storage, authentication, or forms.
+- Static two-route site with no analytics, storage, authentication, or forms. (The app's anonymous counters go to a separate small service on the same VPS, `server/stats/`, not to the site.)
 - Semantic HTML and responsive CSS.
 - Metadata and favicon included from the first implementation.
 - `dist/` is served as-is by Nginx on the VPS behind `yandee-app.ru`.
@@ -56,7 +57,7 @@ A small public website for the Yandee game (iOS and Android), hosted at `yandee-
 
 1. Both routes render on mobile and desktop without horizontal scrolling.
 2. The home page communicates the game's audience and three key benefits without relying on images.
-3. `/terms` states all confirmed privacy facts exactly: no personal-data collection, ads, accounts, purchases, analytics, or server transmission, and gives a working contact email.
+3. `/terms` states all confirmed privacy facts exactly: no personal-data collection, ads, accounts, purchases or third-party analytics; exactly what the anonymous counters send and how to turn them off; and gives a working contact email.
 4. Navigation between the two pages works with keyboard and touch.
 5. `npm test` passes and both store links open the correct listings.
 

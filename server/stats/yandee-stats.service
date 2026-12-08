@@ -1,0 +1,17 @@
+[Unit]
+Description=Yandee anonymous usage counters
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 /var/www/yandee/server/stats/yandee_stats.py serve
+EnvironmentFile=/etc/yandee-stats.env
+Environment=STATS_DB=/var/lib/yandee-stats/stats.db
+DynamicUser=yes
+StateDirectory=yandee-stats
+Restart=always
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -12,6 +12,7 @@ import '../../domain/modes/scene_mode.dart';
 import '../../domain/modes/scene_mode_effects.dart';
 import '../../domain/modes/tap_reaction.dart';
 import '../../domain/modes/who_says_mode.dart';
+import '../../platform/usage_stats.dart';
 
 enum SceneModeType { explore, find, flashlight, whoSays }
 
@@ -28,7 +29,11 @@ class SceneController extends ChangeNotifier implements SceneModeEffects {
     this.whoSaysShuffle = shuffleFindOrder,
   }) : _audio = audioSink {
     _mode = ExploreMode(effects: this)..activate();
+    _count('open');
   }
+
+  /// Adds one to `scene.<scene id>.<what>` in the anonymous usage counters.
+  void _count(String what) => UsageStats.instance.count('scene.${UsageStatsPolicy.part(cachedScene.scene.id)}.$what');
 
   final CachedScene cachedScene;
   final Duration congratsDuration;
@@ -132,6 +137,7 @@ class SceneController extends ChangeNotifier implements SceneModeEffects {
     _showCongrats = false;
     _soundAfterHint = null;
     _modeType = type;
+    _count('mode.${UsageStatsPolicy.part(type.name)}');
     _mode = switch (type) {
       SceneModeType.explore => ExploreMode(effects: this),
       SceneModeType.find => FindMode(objects: cachedScene.scene.objects, effects: this, shuffle: findModeShuffle),
@@ -145,6 +151,7 @@ class SceneController extends ChangeNotifier implements SceneModeEffects {
   void onObjectTapped(SceneObject object) {
     final flashlight = this.flashlight;
     final foundBefore = flashlight?.foundCount;
+    _count('tap.${UsageStatsPolicy.part(object.id)}');
     _mode.onObjectTapped(object);
     // A newly lit object changes what the darkness looks like.
     if (flashlight != null && flashlight.foundCount != foundBefore) notifyListeners();
