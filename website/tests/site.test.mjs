@@ -8,7 +8,6 @@ const termsPath = new URL('terms/index.html', distUrl);
 
 const APP_STORE_URL = 'https://apps.apple.com/app/yandee/id6817918076';
 const RUSTORE_URL = 'https://www.rustore.ru/catalog/app/com.yandee.yandee';
-const GOOGLE_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.yandee.yandee';
 const CONTACT_EMAIL = 'babaliants@gmail.com';
 
 const read = (url) => (existsSync(url) ? readFileSync(url, 'utf8') : '');
@@ -40,12 +39,12 @@ test('home page contains the approved parent-facing product copy', () => {
   assert.match(home, /без рекламы/iu);
 });
 
-test('home page links to all three app stores', () => {
+test('home page links to App Store and RuStore', () => {
   const home = read(homePath);
 
   assert.ok(home.includes(`href="${APP_STORE_URL}"`), 'home route needs the App Store link');
   assert.ok(home.includes(`href="${RUSTORE_URL}"`), 'home route needs the RuStore link');
-  assert.ok(home.includes(`href="${GOOGLE_PLAY_URL}"`), 'home route needs the Google Play link');
+  assert.doesNotMatch(home, /play\.google\.com/, 'no Google Play link until the app is published there');
 });
 
 test('home page describes the current game (1.4.1)', () => {
