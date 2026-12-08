@@ -104,11 +104,10 @@ Future<Directory> _seedCacheWithTopRightCornerObject() async {
   return cacheRoot;
 }
 
-// A scene that also has a realistic picture, on which the ball sits
-// somewhere else than on the default one. The second object is authored at
-// the illustration's top-left corner — right under where the picture toggle
-// lives — to cover the toggle never sitting on top of a tap zone.
-Future<Directory> _seedCacheWithRealisticPicture() async {
+// A scene cached by an older version of the app, back when the forest and
+// the zoo had a realistic picture to switch to: its scene.json still
+// describes that picture, which the app now has to simply ignore.
+Future<Directory> _seedCacheWithLegacyRealisticPicture() async {
   final cacheRoot = await Directory.systemTemp.createTemp('yandee_scene_screen_realistic_test_');
   final sceneDir = Directory(p.join(cacheRoot.path, ContentRepository.cacheSubdirName, 'demo'));
   await sceneDir.create(recursive: true);
@@ -559,8 +558,7 @@ void main() {
     // controller, not silently hit the back button underneath it.
     await tester.tapAt(tester.getCenter(cornerZoneFinder));
     await tester.pump();
-    final expectedAudioPath =
-        p.join(cacheRoot.path, ContentRepository.cacheSubdirName, 'demo', 'corner.wav');
+    final expectedAudioPath = p.join(cacheRoot.path, ContentRepository.cacheSubdirName, 'demo', 'corner.wav');
     expect(audio.playedFiles, [expectedAudioPath]);
   });
 
@@ -629,14 +627,14 @@ void main() {
     },
   );
 
-  testWidgets('a scene with a realistic picture has a toggle that switches the picture and its tap zones', (
+  testWidgets('a scene cached with a realistic picture opens on the default one, with no toggle', (
     tester,
   ) async {
     late Directory cacheRoot;
     final audio = FakeAudioSink();
 
     await tester.runAsync(() async {
-      cacheRoot = await _seedCacheWithRealisticPicture();
+      cacheRoot = await _seedCacheWithLegacyRealisticPicture();
       final repository = ContentRepository.local(cacheRootProvider: () async => cacheRoot);
 
       await tester.pumpWidget(MaterialApp(
@@ -651,39 +649,14 @@ void main() {
     addTearDown(() => cacheRoot.delete(recursive: true));
     await tester.pump();
 
-    final toggleFinder = find.byKey(const ValueKey('picture_toggle'));
-    final ballZoneFinder = find.byKey(const ValueKey('object_zone_ball'));
-    expect(toggleFinder, findsOneWidget);
-    expect(
-      tester.getRect(toggleFinder).overlaps(tester.getRect(find.byKey(const ValueKey('object_zone_corner')))),
-      isFalse,
-      reason: 'the picture toggle must not cover a tap zone in the top-left corner',
-    );
+    expect(find.byKey(const ValueKey('mode_switch')), findsOneWidget);
+    expect(find.byKey(const ValueKey('picture_toggle')), findsNothing);
 
-    final illustrationWidth = tester.getSize(find.byType(SceneIllustration)).width;
-    final defaultBallRect = tester.getRect(ballZoneFinder);
-
-    await tester.tap(toggleFinder);
-    await tester.pumpAndSettle();
-
-    // On the realistic picture the ball is authored 0.6 of the picture's
-    // width further right, so its tap zone must have moved there.
-    final realisticBallRect = tester.getRect(ballZoneFinder);
-    expect(realisticBallRect.left - defaultBallRect.left, greaterThan(illustrationWidth * 0.4));
-
-    // The old spot is now empty; the new one names the ball.
+    // The ball sits where the default picture has it, and names itself.
     final ballAudioPath = p.join(cacheRoot.path, ContentRepository.cacheSubdirName, 'demo', 'ball.wav');
-    await tester.tapAt(defaultBallRect.center);
-    await tester.pump();
-    expect(audio.playedFiles, isEmpty);
-    await tester.tapAt(realisticBallRect.center);
+    await tester.tapAt(tester.getCenter(find.byKey(const ValueKey('object_zone_ball'))));
     await tester.pump();
     expect(audio.playedFiles, [ballAudioPath]);
-
-    // And the toggle goes back again.
-    await tester.tap(toggleFinder);
-    await tester.pumpAndSettle();
-    expect(tester.getRect(ballZoneFinder), defaultBallRect);
   });
 
   testWidgets('a scene with only the default picture has no picture toggle', (tester) async {

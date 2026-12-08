@@ -29,9 +29,8 @@ class ObjectReactions extends StatefulWidget {
   /// widget, exactly as it fills the scene underneath.
   final ImageProvider picture;
 
-  /// Whatever the running reactions belong to — the mode, the picture.
-  /// When it changes they are dropped: a hop must not carry on over a
-  /// different picture or into a different game.
+  /// Whatever the running reactions belong to — the mode. When it changes
+  /// they are dropped: a hop must not carry on into a different game.
   final Object resetOn;
 
   @override

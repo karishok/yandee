@@ -91,36 +91,11 @@ class SceneController extends ChangeNotifier implements SceneModeEffects {
   /// the scene is closed.
   late final Stream<ObjectReaction> reactions = _reactions.stream;
 
-  // Which of the scene's pictures is on screen. Deliberately not part of
-  // the mode: switching it changes how the objects look and where they sit,
-  // not what the child is doing, so a Find round carries straight on.
-  bool _showsRealisticPicture = false;
-
   SceneModeType get modeType => _modeType;
   bool get showCongrats => _showCongrats;
 
-  /// Whether this scene has a realistic picture to switch to at all.
-  bool get hasRealisticPicture => cachedScene.scene.realistic != null;
-
-  /// Whether the realistic picture (rather than the default illustration)
-  /// is the one being shown. Every scene opens on the default.
-  bool get showsRealisticPicture => _showsRealisticPicture;
-
-  /// The picture being shown.
-  String get visibleBackgroundPath =>
-      (_showsRealisticPicture ? cachedScene.realisticBackgroundPath : null) ?? cachedScene.backgroundPath;
-
-  /// The scene's objects with the tap zones of the picture being shown.
-  List<SceneObject> get visibleObjects =>
-      cachedScene.scene.objectsFor(realistic: _showsRealisticPicture);
-
-  /// Swaps the default illustration for the realistic picture, or back.
-  /// Does nothing for a scene that has no realistic picture.
-  void togglePicture() {
-    if (!hasRealisticPicture) return;
-    _showsRealisticPicture = !_showsRealisticPicture;
-    notifyListeners();
-  }
+  /// The scene's objects, in tap priority order.
+  List<SceneObject> get visibleObjects => cachedScene.scene.objects;
 
   /// Whether this scene offers the flashlight game: it does when it has
   /// something to hide in the dark, i.e. objects with an outline marked up.
@@ -205,7 +180,7 @@ class SceneController extends ChangeNotifier implements SceneModeEffects {
   }
 
   Future<void> _sayNames(_Name first) async {
-    for (var name = first; ;) {
+    for (var name = first;;) {
       await _playToEnd(name.path);
       final soundPath = name.soundPath;
       if (soundPath != null && _nextName == null) await _playToEnd(soundPath);

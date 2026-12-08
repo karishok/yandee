@@ -60,8 +60,7 @@ void main() {
 
   test('loadCachedIndex ignores __tmp directories and dirs without scene.json', () async {
     await _seedScene(cacheRoot, 'city', version: 1, title: 'Город');
-    await Directory(p.join(cacheRoot.path, ContentRepository.cacheSubdirName, 'city__tmp'))
-        .create(recursive: true);
+    await Directory(p.join(cacheRoot.path, ContentRepository.cacheSubdirName, 'city__tmp')).create(recursive: true);
     await Directory(p.join(cacheRoot.path, ContentRepository.cacheSubdirName, 'empty')).create(recursive: true);
 
     final index = await repository.loadCachedIndex();
@@ -194,7 +193,7 @@ void main() {
       expect(await Directory(p.join(cacheRoot.path, ContentRepository.cacheSubdirName, 'city__tmp')).exists(), isFalse);
     });
 
-    test('a scene with a realistic picture has that picture downloaded too', () async {
+    test('a hosted scene that still describes a realistic picture loads without it', () async {
       final client = MockClient((request) async {
         final path = request.url.path;
         if (path == '/v1/index.json') {
@@ -225,7 +224,7 @@ void main() {
           );
         }
         if (path == '/v1/city/background.png') return http.Response.bytes([1, 2, 3], 200);
-        if (path == '/v1/city/background_real.png') return http.Response.bytes([9, 9], 200);
+        // No background_real.png: the app must not ask for it any more.
         if (path == '/v1/city/thumb.png') return http.Response.bytes([4, 5], 200);
         return http.Response('not found', 404);
       });
@@ -239,7 +238,8 @@ void main() {
 
       final cached = await repo.loadScene('city');
       expect(cached, isNotNull);
-      expect(await File(cached!.realisticBackgroundPath!).readAsBytes(), [9, 9]);
+      expect(await File(cached!.backgroundPath).readAsBytes(), [1, 2, 3]);
+      expect(await File(p.join(cached.directoryPath, 'background_real.png')).exists(), isFalse);
     });
 
     test("an object's own sound is downloaded along with its name", () async {

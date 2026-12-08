@@ -39,10 +39,6 @@ class SceneObject {
     );
   }
 
-  /// The same object as it sits on a different picture.
-  SceneObject placedAt({required ObjectRect rect, required ObjectOutline? outline}) =>
-      SceneObject(id: id, label: label, audio: audio, rect: rect, outline: outline, sound: sound);
-
   /// Objects are identified by id everywhere in the app (mode logic,
   /// widget-test finders), so equality/hashing only look at it.
   @override
