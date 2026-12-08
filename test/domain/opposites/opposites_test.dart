@@ -3,16 +3,16 @@ import 'package:yandee/domain/opposites/opposites.dart';
 import 'package:yandee/presentation/opposites/opposite_art.dart';
 
 void main() {
-  test('has ten pairs, each word once, each with a picture', () {
-    expect(oppositePairs, hasLength(10));
+  test('has nine pairs, each word once, each with a picture', () {
+    expect(oppositePairs, hasLength(9));
     final ids = [for (final pair in oppositePairs) ...pair.sides.map((side) => side.id)];
-    expect(ids.toSet(), hasLength(20));
+    expect(ids.toSet(), hasLength(18));
     expect(ids.toSet(), OppositeArt.ids);
-    expect({for (final pair in oppositePairs) pair.id}, hasLength(10));
+    expect({for (final pair in oppositePairs) pair.id}, hasLength(9));
   });
 
   test('every word is one clip, said with an exclamation', () {
-    expect(OppositePhrases.allClips, hasLength(20));
+    expect(OppositePhrases.allClips, hasLength(18));
     expect(OppositePhrases.allClips.first.id, 'word_big');
     expect(OppositePhrases.allClips.first.text, 'Большой!');
   });

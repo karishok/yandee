@@ -85,7 +85,7 @@ void main() {
     testWidgets('every pair lays out in a ${describeSize(size)} window', (tester) async {
       useScreenSize(tester, size);
       await pumpGame(tester);
-      for (var i = 0; i < 10; i++) {
+      for (var i = 0; i < 9; i++) {
         await tester.tap(find.byKey(const ValueKey('opposites_next_button')));
         await tester.pumpAndSettle();
       }

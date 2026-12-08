@@ -19,7 +19,7 @@ class OppositeArt extends StatelessWidget {
   /// The pictures this widget can draw.
   static const ids = {
     'big', 'small', 'long', 'short', 'fast', 'slow', 'tall', 'low', 'many', 'few',
-    'up', 'down', 'inside', 'outside', 'day', 'night', 'full', 'empty', 'asleep', 'awake',
+    'inside', 'outside', 'day', 'night', 'full', 'empty', 'asleep', 'awake',
   };
 
   @override
@@ -77,10 +77,6 @@ class _ArtPainter extends CustomPainter {
         _apples(c, many: true);
       case 'few':
         _apples(c, many: false);
-      case 'up':
-        _treeWithBird(c, up: true);
-      case 'down':
-        _treeWithBird(c, up: false);
       case 'inside':
         _kennel(c, inside: true);
       case 'outside':
@@ -394,26 +390,6 @@ void _apples(_Pen c, {required bool many}) {
   for (final p in spots) {
     _apple(c, p, r);
   }
-}
-
-/// A little bird, facing left, standing with its feet at [at].
-void _bird(_Pen c, Offset at) {
-  final o = at - const Offset(0, 16);
-  c.shape(Path()..moveTo(o.dx + 8, o.dy)..lineTo(o.dx + 22, o.dy - 6)..lineTo(o.dx + 20, o.dy + 4)..close(), _blue, line: 2);
-  for (final dx in [-3.0, 3.0]) {
-    c.canvas.drawLine(o + Offset(dx, 8), at + Offset(dx, 0), Paint()..color = _orange..strokeWidth = 2);
-  }
-  c.shape(_ellipse(o.dx, o.dy, 26, 20), _blue, line: 2.5);
-  c.fill(_ellipse(o.dx - 3, o.dy + 3, 14, 11), _yellow);
-  c.shape(Path()..moveTo(o.dx - 15, o.dy - 6)..lineTo(o.dx - 23, o.dy - 3)..lineTo(o.dx - 15, o.dy - 1)..close(), _orange,
-      line: 1.5);
-  c.dot(o + const Offset(-8, -5), 2.2);
-}
-
-/// The tree of «Высокий», with a bird on top of it or on the ground.
-void _treeWithBird(_Pen c, {required bool up}) {
-  _tree(c);
-  _bird(c, up ? const Offset(124, 24) : const Offset(146, _ground));
 }
 
 /// A puppy sitting, front view, its paws at [base], [k] times full size.
