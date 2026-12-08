@@ -9,11 +9,21 @@ import '../../domain/modes/explore_mode.dart';
 import '../../domain/modes/find_mode.dart';
 import '../../domain/modes/flashlight_mode.dart';
 import '../../domain/modes/scene_mode.dart';
+import '../../domain/modes/say_it_mode.dart';
 import '../../domain/modes/scene_mode_effects.dart';
 import '../../domain/modes/tap_reaction.dart';
 import '../../domain/modes/who_says_mode.dart';
 
-enum SceneModeType { explore, find, flashlight, whoSays }
+enum SceneModeType {
+  explore,
+  find,
+  flashlight,
+  whoSays,
+
+  /// Explore with a pause for the child's own word (the «Скажи сам»
+  /// trial). Stands in for [explore] while the parent has it on.
+  sayIt,
+}
 
 /// Owns the active [SceneMode] for one open scene, and is where mode
 /// switching, audio dispatch, and the Find-round congratulations timing
@@ -26,9 +36,19 @@ class SceneController extends ChangeNotifier implements SceneModeEffects {
     this.congratsDuration = const Duration(seconds: 2),
     this.findModeShuffle = shuffleFindOrder,
     this.whoSaysShuffle = shuffleFindOrder,
+    this.sayItEnabled = false,
+    this.sayItPause = SayItMode.defaultPause,
   }) : _audio = audioSink {
-    _mode = ExploreMode(effects: this)..activate();
+    _modeType = sayItEnabled ? SceneModeType.sayIt : SceneModeType.explore;
+    _mode = _newMode(_modeType)..activate();
   }
+
+  /// Whether the parent has the «Скажи сам» trial on: Explore is then
+  /// [SceneModeType.sayIt].
+  final bool sayItEnabled;
+
+  /// How long «Скажи сам» waits for the child's word.
+  final Duration sayItPause;
 
   final CachedScene cachedScene;
   final Duration congratsDuration;
@@ -43,7 +63,7 @@ class SceneController extends ChangeNotifier implements SceneModeEffects {
   final AudioSink _audio;
 
   late SceneMode _mode;
-  SceneModeType _modeType = SceneModeType.explore;
+  late SceneModeType _modeType;
   bool _showCongrats = false;
   Timer? _congratsTimer;
 
@@ -124,22 +144,44 @@ class SceneController extends ChangeNotifier implements SceneModeEffects {
     return flashlight == null ? objects : objects.where(flashlight.isTarget).toList();
   }
 
+  /// The thing whose word the child is invited to say right now
+  /// («Скажи сам»), or null.
+  SceneObject? get sayItCue => _mode is SayItMode ? (_mode as SayItMode).cue : null;
+
   SceneObject? get currentFindTarget => _mode is FindMode ? (_mode as FindMode).currentTarget : null;
 
   void setMode(SceneModeType type) {
+    if (type == SceneModeType.explore && sayItEnabled) type = SceneModeType.sayIt;
+    if (type == SceneModeType.sayIt && !sayItEnabled) type = SceneModeType.explore;
     if (type == _modeType || (type == SceneModeType.whoSays && !hasWhoSays)) return;
     _congratsTimer?.cancel();
     _showCongrats = false;
     _soundAfterHint = null;
+    _stopSayIt();
     _modeType = type;
-    _mode = switch (type) {
-      SceneModeType.explore => ExploreMode(effects: this),
-      SceneModeType.find => FindMode(objects: cachedScene.scene.objects, effects: this, shuffle: findModeShuffle),
-      SceneModeType.flashlight => FlashlightMode(objects: cachedScene.scene.objects, effects: this),
-      SceneModeType.whoSays => WhoSaysMode(objects: cachedScene.scene.objects, effects: this, shuffle: whoSaysShuffle),
-    };
+    _mode = _newMode(type);
     _mode.activate();
     notifyListeners();
+  }
+
+  SceneMode _newMode(SceneModeType type) => switch (type) {
+        SceneModeType.explore => ExploreMode(effects: this),
+        SceneModeType.find => FindMode(objects: cachedScene.scene.objects, effects: this, shuffle: findModeShuffle),
+        SceneModeType.flashlight => FlashlightMode(objects: cachedScene.scene.objects, effects: this),
+        SceneModeType.whoSays =>
+          WhoSaysMode(objects: cachedScene.scene.objects, effects: this, shuffle: whoSaysShuffle),
+        SceneModeType.sayIt => SayItMode(
+            effects: this,
+            pause: sayItPause,
+            onCueChanged: () {
+              if (!_disposed) notifyListeners();
+            },
+          ),
+      };
+
+  void _stopSayIt() {
+    final mode = _mode;
+    if (mode is SayItMode) mode.stop();
   }
 
   void onObjectTapped(SceneObject object) {
@@ -304,6 +346,7 @@ class SceneController extends ChangeNotifier implements SceneModeEffects {
   @override
   void dispose() {
     _disposed = true;
+    _stopSayIt();
     _congratsTimer?.cancel();
     unawaited(_reactions.close());
     _audio.dispose();

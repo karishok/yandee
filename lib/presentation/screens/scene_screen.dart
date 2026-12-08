@@ -6,6 +6,7 @@ import '../../audio/audio_sink.dart';
 import '../../data/cached_scene.dart';
 import '../../data/content_repository.dart';
 import '../../domain/models/scene_object.dart';
+import '../../domain/say_it_setting.dart';
 import '../controllers/scene_controller.dart';
 import '../widgets/scene_illustration.dart';
 
@@ -75,7 +76,11 @@ class _SceneScreenState extends State<SceneScreen> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     return ChangeNotifierProvider(
-      create: (_) => SceneController(cachedScene: cachedScene, audioSink: widget.audioSinkFactory()),
+      create: (_) => SceneController(
+        cachedScene: cachedScene,
+        audioSink: widget.audioSinkFactory(),
+        sayItEnabled: SayItSetting.instance.value,
+      ),
       child: _SceneView(cachedScene: cachedScene),
     );
   }
@@ -93,6 +98,7 @@ class _SceneView extends StatelessWidget {
     // The flashlight is a way to explore and finding by sound a way to
     // find, so each one's button lives with its own half of the switch.
     final inFindFamily = modeType == SceneModeType.find || modeType == SceneModeType.whoSays;
+    final sayItCue = controller.sayItCue;
     final showFlashlightButton = controller.hasFlashlight && !inFindFamily;
     final showWhoSaysButton = controller.hasWhoSays && inFindFamily;
     final showBanner = modeType == SceneModeType.find && !controller.showCongrats;
@@ -121,6 +127,14 @@ class _SceneView extends StatelessWidget {
                 child: SceneIllustration(cachedScene: cachedScene),
               ),
             ),
+            // «Скажи сам»: the child's turn to say the word.
+            if (sayItCue != null)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 40,
+                child: IgnorePointer(child: Center(child: _SayItBubble(key: ValueKey('say_it_cue_${sayItCue.id}')))),
+              ),
             // Back button and mode switch share one row (left/right); the
             // find banner sits in a row of its own underneath, right-aligned
             // so it reads as belonging to the mode switch above it — the
@@ -393,7 +407,7 @@ class _ModeSwitch extends StatelessWidget {
         // The flashlight belongs with Explore and finding by sound with
         // Find; tapping either half starts that half's plain mode.
         isSelected: [
-          modeType == SceneModeType.explore || modeType == SceneModeType.flashlight,
+          modeType == SceneModeType.explore || modeType == SceneModeType.flashlight || modeType == SceneModeType.sayIt,
           modeType == SceneModeType.find || modeType == SceneModeType.whoSays,
         ],
         onPressed: (index) => onChanged(index == 0 ? SceneModeType.explore : SceneModeType.find),
@@ -456,6 +470,56 @@ class _CongratsOverlay extends StatelessWidget {
         key: const ValueKey('congrats_overlay'),
         color: Colors.black.withValues(alpha: 0.15),
         child: const Center(child: Icon(Icons.star, size: 96, color: Colors.amber)),
+      ),
+    );
+  }
+}
+
+/// «Скажи сам»: a wordless invitation to say the word — a speech bubble
+/// with three dots that breathes while the game waits.
+class _SayItBubble extends StatefulWidget {
+  const _SayItBubble({super.key});
+
+  @override
+  State<_SayItBubble> createState() => _SayItBubbleState();
+}
+
+class _SayItBubbleState extends State<_SayItBubble> with SingleTickerProviderStateMixin {
+  late final AnimationController _breath = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))
+    ..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _breath.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return ScaleTransition(
+      scale: Tween<double>(begin: 0.92, end: 1.08).animate(CurvedAnimation(parent: _breath, curve: Curves.easeInOut)),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(40),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 12, offset: const Offset(0, 3))
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.record_voice_over_rounded, color: colorScheme.primary, size: 44),
+            const SizedBox(width: 12),
+            for (var i = 0; i < 3; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Icon(Icons.circle, color: colorScheme.primary.withValues(alpha: 0.5 + 0.2 * i), size: 14),
+              ),
+          ],
+        ),
       ),
     );
   }

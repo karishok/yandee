@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'dart:io';
+
 import 'package:yandee/domain/play_timer.dart';
+import 'package:yandee/domain/say_it_setting.dart';
 import 'package:yandee/platform/external_links.dart';
 import 'package:yandee/platform/review_prompt.dart';
 import 'package:yandee/presentation/screens/about_screen.dart';
@@ -16,6 +19,8 @@ class _Harness {
   var opens = true;
   final reviewStorage = MemoryReviewPromptStorage();
   late final reviewPrompter = ReviewPrompter(storage: reviewStorage, requestReview: () async => true);
+  final sayItDir = Directory.systemTemp.createTempSync('say_it');
+  late final sayIt = SayItSetting(directory: () async => sayItDir);
 
   Widget build({TargetPlatform platform = TargetPlatform.iOS, String? installer}) => PlayTimerProvider(
         timer: timer,
@@ -29,6 +34,7 @@ class _Harness {
             readInstaller: () async => installer,
             platform: platform,
             reviewPrompter: reviewPrompter,
+            sayItSetting: sayIt,
           ),
         ),
       );
@@ -48,7 +54,12 @@ void main() {
     await tester.pumpWidget(_Harness().build());
     expect(find.text('Для родителей'), findsOneWidget);
     expect(find.text('Таймер игры'), findsOneWidget);
-    for (final key in ['settings_guided_access_tile', 'parents_feedback_tile', 'parents_rate_tile', 'parents_about_tile']) {
+    for (final key in [
+      'settings_guided_access_tile',
+      'parents_feedback_tile',
+      'parents_rate_tile',
+      'parents_about_tile'
+    ]) {
       expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
     }
   });
@@ -142,5 +153,19 @@ void main() {
     useScreenSize(tester, ipad11Screen);
     await tester.pumpWidget(_Harness().build());
     expect(tester.getSize(find.byType(ListView)).width, 560);
+  });
+
+  testWidgets('the «Скажи сам» trial switch is off, and a tap turns it on', (tester) async {
+    final harness = _Harness();
+    useScreenSize(tester, tabletWindowSizes.first);
+    await tester.pumpWidget(harness.build());
+    final tile = find.byKey(const ValueKey('parents_say_it_switch'));
+    await tester.ensureVisible(tile);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+    await tester.tap(tile);
+    await tester.pump();
+    expect(harness.sayIt.value, isTrue);
+    expect(tester.widget<SwitchListTile>(tile).value, isTrue);
   });
 }

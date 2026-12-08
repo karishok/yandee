@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../domain/say_it_setting.dart';
 import '../../platform/external_links.dart';
 import '../../platform/review_prompt.dart';
 import '../widgets/max_width_body.dart';
@@ -11,7 +12,18 @@ import 'guided_access_screen.dart';
 /// The parents menu, behind the parental gate: the play timer, locking the
 /// device into Yandee, writing to us, rating the app, and About.
 class ParentsScreen extends StatelessWidget {
-  const ParentsScreen({super.key, this.openLink, this.readVersion, this.readInstaller, this.platform, this.reviewPrompter});
+  const ParentsScreen({
+    super.key,
+    this.openLink,
+    this.readVersion,
+    this.readInstaller,
+    this.platform,
+    this.reviewPrompter,
+    this.sayItSetting,
+  });
+
+  /// The «Скажи сам» trial switch; defaults to [SayItSetting.instance].
+  final SayItSetting? sayItSetting;
 
   final LinkOpener? openLink;
   final AppVersionReader? readVersion;
@@ -102,6 +114,8 @@ class ParentsScreen extends StatelessWidget {
                 MaterialPageRoute(builder: (_) => AboutScreen(openLink: openLink, readVersion: readVersion)),
               ),
             ),
+            const Divider(),
+            _SayItTile(setting: sayItSetting ?? SayItSetting.instance),
           ],
         ),
       ),
@@ -150,6 +164,29 @@ class _PlayTimerSection extends StatelessWidget {
             child: Text('Осталось $minutesLeft мин', key: const ValueKey('play_timer_remaining')),
           ),
       ],
+    );
+  }
+}
+
+/// The «Скажи сам» trial: after a name, the game waits for the child to
+/// say the word.
+class _SayItTile extends StatelessWidget {
+  const _SayItTile({required this.setting});
+
+  final SayItSetting setting;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: setting,
+      builder: (context, on, _) => SwitchListTile(
+        key: const ValueKey('parents_say_it_switch'),
+        secondary: const Icon(Icons.record_voice_over_outlined),
+        title: const Text('«Скажи сам» (проба)'),
+        subtitle: const Text('В «Исследовать» после слова игра ждёт 4 секунды, чтобы малыш повторил сам'),
+        value: on,
+        onChanged: setting.set,
+      ),
     );
   }
 }
