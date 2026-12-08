@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A small public website for the Yandee game (iOS and Android), hosted at `yandee-app.ru`. The site provides a public product page with App Store, RuStore and Google Play links and a stable privacy-policy URL (`/terms`).
+A small public website for the Yandee game (iOS and Android), hosted at `yandee-app.ru`. The site provides a public product page with App Store and RuStore links (no Google Play until the app is published there) and a stable privacy-policy URL (`/terms`).
 
 ## Audience and success criteria
 
@@ -24,7 +24,7 @@ A small public website for the Yandee game (iOS and Android), hosted at `yandee-
 
 - Header: app icon, Yandee wordmark, section anchors and a link to the conditions page.
 - Hero with the headline "Yandee — маленькая игра для больших открытий", a parent-facing description that opens with «Говорящие карточки» (the App Store subtitle), store buttons and two real app screenshots in phone frames.
-- Store links: App Store `https://apps.apple.com/app/yandee/id6817918076` (storefront-neutral) RuStore `https://www.rustore.ru/catalog/app/com.yandee.yandee` and Google Play `https://play.google.com/store/apps/details?id=com.yandee.yandee`.
+- Store links: App Store `https://apps.apple.com/app/yandee/id6817918076` (storefront-neutral) and RuStore `https://www.rustore.ru/catalog/app/com.yandee.yandee`. Google Play is not linked: the app is not published there yet.
 - "Четыре способа играть": Explore, Find, «Кто это?» and «Фонарик», each with a screenshot. The screenshots (`dist/assets/shots/`, 600×1299) are rendered from the app's own widgets in a Flutter widget test at 393×852 pt, ×3, Roboto font; they are not simulator captures.
 - "Десять знакомых мест": the ten scenes (more than 100 words), using the in-app illustrations.
 - "Цвета и формы": «Монстрики» (11 colours) and «Фигурки» (10 shapes).
