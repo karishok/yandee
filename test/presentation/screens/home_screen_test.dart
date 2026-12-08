@@ -32,7 +32,7 @@ Widget _home({ReviewPrompter? reviewPrompter}) => PlayTimerProvider(
           monstersScreenBuilder: (_) => _opened('монстрики'),
           shapesScreenBuilder: (_) => _opened('фигурки'),
           oppositesScreenBuilder: (_) => _opened('противоположности'),
-          countingScreenBuilder: (_) => _opened('счёт'),
+          countingScreenBuilder: (_) => _opened('цифры'),
           reviewPrompter: reviewPrompter,
         ),
       ),
@@ -46,7 +46,7 @@ void main() {
     await tester.pumpWidget(_home());
     await tester.pump();
 
-    for (final title in ['Слова', 'Цвета', 'Фигуры', 'Противоположности', 'Счёт']) {
+    for (final title in ['Слова', 'Цвета', 'Фигуры', 'Противоположности', 'Цифры']) {
       expect(find.text(title), findsOneWidget);
     }
     final tops = [for (final key in _cards) tester.getTopLeft(find.byKey(ValueKey(key)))];
@@ -65,7 +65,7 @@ void main() {
     ('monsters_card', 'монстрики'),
     ('shapes_game_card', 'фигурки'),
     ('opposites_card', 'противоположности'),
-    ('counting_card', 'счёт'),
+    ('counting_card', 'цифры'),
   ]) {
     testWidgets('the $key card opens its game', (tester) async {
       await tester.pumpWidget(_home());

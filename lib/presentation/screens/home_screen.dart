@@ -105,7 +105,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       _GameCard(
         key: const ValueKey('counting_card'),
-        title: 'Счёт',
+        title: 'Цифры',
         onTap: () => _open(widget.countingScreenBuilder ?? (_) => const CountingScreen()),
         picture: const _CountingThumbnail(),
       ),
