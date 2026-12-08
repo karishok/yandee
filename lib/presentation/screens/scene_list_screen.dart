@@ -6,7 +6,7 @@ import '../../data/cached_scene.dart';
 import '../../data/content_repository.dart';
 import 'scene_screen.dart';
 
-/// The ten picture scenes, behind the «Сцены» card of the home screen.
+/// The ten picture scenes, behind the «Слова» card of the home screen.
 class SceneListScreen extends StatefulWidget {
   const SceneListScreen({super.key, required this.contentRepository});
 
@@ -44,7 +44,7 @@ class _SceneListScreenState extends State<SceneListScreen> {
     final scenes = _scenes!;
     if (scenes.isEmpty) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Сцены')),
+        appBar: AppBar(title: const Text('Слова')),
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -62,7 +62,7 @@ class _SceneListScreenState extends State<SceneListScreen> {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Сцены')),
+      appBar: AppBar(title: const Text('Слова')),
       body: GridView(
         // Columns come from the width, not from the device: two on a phone,
         // three or four on a tablet. A card is never wider than this.

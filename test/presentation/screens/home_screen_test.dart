@@ -45,7 +45,7 @@ void main() {
     await tester.pumpWidget(_home());
     await tester.pump();
 
-    for (final title in ['Сцены', 'Монстрики', 'Фигурки', 'Противоположности']) {
+    for (final title in ['Слова', 'Цвета', 'Фигуры', 'Противоположности']) {
       expect(find.text(title), findsOneWidget);
     }
     final tops = [for (final key in _cards) tester.getTopLeft(find.byKey(ValueKey(key)))];
