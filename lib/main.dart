@@ -10,7 +10,7 @@ import 'data/demo_content_seeder.dart';
 import 'platform/review_prompt.dart';
 import 'platform/usage_stats.dart';
 import 'platform/device_orientations.dart';
-import 'presentation/screens/scene_list_screen.dart';
+import 'presentation/screens/home_screen.dart';
 import 'presentation/widgets/play_timer_scope.dart';
 
 /// The app's navigator, so the play timer — which sits above it — can put
@@ -114,7 +114,7 @@ class _StartupScreenState extends State<_StartupScreen> {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
         }
-        return SceneListScreen(contentRepository: widget.contentRepository);
+        return HomeScreen(contentRepository: widget.contentRepository);
       },
     );
   }

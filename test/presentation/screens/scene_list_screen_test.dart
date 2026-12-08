@@ -8,15 +8,8 @@ import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:yandee/data/content_repository.dart';
 import 'package:yandee/presentation/screens/scene_list_screen.dart';
-import 'package:yandee/platform/review_prompt.dart';
-import 'package:yandee/domain/play_timer.dart';
-import 'package:yandee/presentation/screens/parental_gate_screen.dart';
-import 'package:yandee/presentation/screens/parents_screen.dart';
-import 'package:yandee/presentation/widgets/play_timer_scope.dart';
 
 import '../../support/fixture_assets.dart';
-import '../../support/memory_review_prompt_storage.dart';
-import '../../support/parental_gate_helper.dart';
 import '../../support/screen_sizes.dart';
 
 // The brief's `_seedScene` writes raw placeholder bytes ([1, 2, 3]) for
@@ -140,135 +133,6 @@ void main() {
     expect(requestCount, 0);
   });
 
-  testWidgets('the settings button asks for the parental gate before the parents menu', (tester) async {
-    late Directory cacheRoot;
-
-    await tester.runAsync(() async {
-      cacheRoot = await Directory.systemTemp.createTemp('yandee_list_test_settings_');
-      await _seedScene(cacheRoot, 'city', 'Город');
-      final repository = ContentRepository(
-        httpClient: MockClient((_) async => throw const SocketException('offline')),
-        baseUrl: Uri.parse('https://example.invalid/v1/'),
-        cacheRootProvider: () async => cacheRoot,
-      );
-
-      await tester.pumpWidget(PlayTimerProvider(
-        timer: PlayTimer(),
-        child: MaterialApp(home: SceneListScreen(contentRepository: repository)),
-      ));
-      await _pumpAndSettleReal(tester);
-    });
-    addTearDown(() => cacheRoot.delete(recursive: true));
-
-    await tester.pump();
-
-    await tester.tap(find.byKey(const ValueKey('settings_button')));
-    await tester.pumpAndSettle();
-    expect(find.byType(ParentalGateScreen), findsOneWidget);
-    expect(find.byType(ParentsScreen), findsNothing);
-
-    await tester.tap(find.byKey(const ValueKey('parental_gate_close')));
-    await tester.pumpAndSettle();
-    expect(find.byType(ParentsScreen), findsNothing);
-
-    await tester.tap(find.byKey(const ValueKey('settings_button')));
-    await tester.pumpAndSettle();
-    await solveParentalGate(tester);
-    expect(find.byType(ParentsScreen), findsOneWidget);
-  });
-
-  testWidgets('leaving the parents menu asks the store for its rating sheet, when the time has come', (tester) async {
-    late Directory cacheRoot;
-    var requests = 0;
-    final storage = MemoryReviewPromptStorage(const ReviewPromptState(playDays: 3));
-    final prompter = ReviewPrompter(storage: storage, requestReview: () async {
-      requests++;
-      return true;
-    });
-
-    await tester.runAsync(() async {
-      cacheRoot = await Directory.systemTemp.createTemp('yandee_list_test_review_');
-      await _seedScene(cacheRoot, 'city', 'Город');
-      final repository = ContentRepository(
-        httpClient: MockClient((_) async => throw const SocketException('offline')),
-        baseUrl: Uri.parse('https://example.invalid/v1/'),
-        cacheRootProvider: () async => cacheRoot,
-      );
-
-      await tester.pumpWidget(PlayTimerProvider(
-        timer: PlayTimer(),
-        child: MaterialApp(home: SceneListScreen(contentRepository: repository, reviewPrompter: prompter)),
-      ));
-      await _pumpAndSettleReal(tester);
-    });
-    addTearDown(() => cacheRoot.delete(recursive: true));
-    await tester.pump();
-
-    // Closing the gate without solving it never asks: the child may be holding the phone.
-    await tester.tap(find.byKey(const ValueKey('settings_button')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('parental_gate_close')));
-    await tester.pumpAndSettle();
-    expect(requests, 0);
-
-    await tester.tap(find.byKey(const ValueKey('settings_button')));
-    await tester.pumpAndSettle();
-    await solveParentalGate(tester);
-    expect(requests, 0, reason: 'not while the parent is using the menu');
-
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(requests, 1);
-
-    // The next visit to the menu does not ask again.
-    await tester.tap(find.byKey(const ValueKey('settings_button')));
-    await tester.pumpAndSettle();
-    await solveParentalGate(tester);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(requests, 1);
-  });
-
-  testWidgets('a second tap on the settings button does not stack a second gate', (tester) async {
-    late Directory cacheRoot;
-
-    await tester.runAsync(() async {
-      cacheRoot = await Directory.systemTemp.createTemp('yandee_list_test_double_');
-      await _seedScene(cacheRoot, 'city', 'Город');
-      final repository = ContentRepository(
-        httpClient: MockClient((_) async => throw const SocketException('offline')),
-        baseUrl: Uri.parse('https://example.invalid/v1/'),
-        cacheRootProvider: () async => cacheRoot,
-      );
-
-      await tester.pumpWidget(PlayTimerProvider(
-        timer: PlayTimer(),
-        child: MaterialApp(home: SceneListScreen(contentRepository: repository)),
-      ));
-      await _pumpAndSettleReal(tester);
-    });
-    addTearDown(() => cacheRoot.delete(recursive: true));
-
-    await tester.pump();
-
-    // Two taps before the first frame of the gate's route has been drawn.
-    final onPressed = tester.widget<IconButton>(find.byKey(const ValueKey('settings_button'))).onPressed!;
-    onPressed();
-    onPressed();
-    await tester.pumpAndSettle();
-    expect(find.byType(ParentalGateScreen), findsOneWidget);
-
-    await solveParentalGate(tester);
-    expect(find.byType(ParentalGateScreen), findsNothing);
-    expect(find.byType(ParentsScreen), findsOneWidget);
-
-    // Leaving the parents menu lands on the list, not on a leftover gate.
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.byType(ParentalGateScreen), findsNothing);
-    expect(find.byKey(const ValueKey('settings_button')), findsOneWidget);
-  });
-
   testWidgets('shows a retry screen when the cache is empty and offline', (tester) async {
     late Directory cacheRoot;
 
@@ -337,83 +201,6 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget); // SceneScreen's own loading state
   });
 
-  testWidgets('shows the "Монстрики" game as the first card of the grid, and it opens the game', (tester) async {
-    // Written for the phone grid: two cards per row, the first scene below.
-    useScreenSize(tester, phoneScreen);
-    late Directory cacheRoot;
-
-    await tester.runAsync(() async {
-      cacheRoot = await Directory.systemTemp.createTemp('yandee_list_test_');
-      await _seedScene(cacheRoot, 'city', 'Город');
-      final repository = ContentRepository(
-        httpClient: MockClient((_) async => throw const SocketException('offline')),
-        baseUrl: Uri.parse('https://example.invalid/v1/'),
-        cacheRootProvider: () async => cacheRoot,
-      );
-
-      await tester.pumpWidget(MaterialApp(
-        home: SceneListScreen(
-          contentRepository: repository,
-          monstersScreenBuilder: (_) => const Scaffold(body: Text('игра открыта')),
-        ),
-      ));
-      await _pumpAndSettleReal(tester);
-    });
-    addTearDown(() => cacheRoot.delete(recursive: true));
-    await tester.pump();
-
-    final card = find.byKey(const ValueKey('monsters_card'));
-    expect(card, findsOneWidget);
-    expect(find.descendant(of: card, matching: find.text('Монстрики')), findsOneWidget);
-    // A card like any scene's: same size, first in the grid, in front of
-    // the other game card (same row) and of the first scene.
-    final firstScene = find.byKey(const ValueKey('scene_card_city'));
-    final shapes = find.byKey(const ValueKey('shapes_game_card'));
-    expect(tester.getSize(card), tester.getSize(firstScene));
-    expect(tester.getTopLeft(card).dy, tester.getTopLeft(shapes).dy);
-    expect(tester.getTopLeft(card).dx, lessThan(tester.getTopLeft(shapes).dx));
-    expect(tester.getTopLeft(card).dy, lessThan(tester.getTopLeft(firstScene).dy));
-
-    await tester.tap(card);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    expect(find.text('игра открыта'), findsOneWidget);
-  });
-
-  testWidgets('shows the "Фигурки" game right after "Монстрики", and it opens the game', (tester) async {
-    late Directory cacheRoot;
-
-    await tester.runAsync(() async {
-      cacheRoot = await Directory.systemTemp.createTemp('yandee_list_test_');
-      await _seedScene(cacheRoot, 'city', 'Город');
-      final repository = ContentRepository(
-        httpClient: MockClient((_) async => throw const SocketException('offline')),
-        baseUrl: Uri.parse('https://example.invalid/v1/'),
-        cacheRootProvider: () async => cacheRoot,
-      );
-
-      await tester.pumpWidget(MaterialApp(
-        home: SceneListScreen(
-          contentRepository: repository,
-          shapesScreenBuilder: (_) => const Scaffold(body: Text('фигурки открыты')),
-        ),
-      ));
-      await _pumpAndSettleReal(tester);
-    });
-    addTearDown(() => cacheRoot.delete(recursive: true));
-    await tester.pump();
-
-    final cards = find.descendant(of: find.byType(GridView), matching: find.byType(GestureDetector));
-    expect((tester.widget(cards.at(1)) as GestureDetector).key, const ValueKey('shapes_game_card'));
-    expect(find.text('Фигурки'), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('shapes_game_card')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('фигурки открыты'), findsOneWidget);
-  });
-
   testWidgets('shows a placeholder instead of the default red error box for a corrupt thumbnail', (tester) async {
     late Directory cacheRoot;
 
@@ -462,7 +249,7 @@ void main() {
 
       await tester.runAsync(() async {
         cacheRoot = await Directory.systemTemp.createTemp('yandee_list_test_');
-        for (var i = 0; i < 4; i++) {
+        for (var i = 0; i < 6; i++) {
           await _seedScene(cacheRoot, 'scene$i', 'Сцена $i');
         }
         final repository = ContentRepository(
@@ -478,13 +265,8 @@ void main() {
 
       await tester.pump();
 
-      // Two games and four scenes: six cards, so the first row is full on
-      // every size here.
-      final cards = [
-        find.byKey(const ValueKey('monsters_card')),
-        find.byKey(const ValueKey('shapes_game_card')),
-        for (var i = 0; i < 4; i++) find.byKey(ValueKey('scene_card_scene$i')),
-      ];
+      // Six scenes, so the first row is full on every size here.
+      final cards = [for (var i = 0; i < 6; i++) find.byKey(ValueKey('scene_card_scene$i'))];
       final firstRowTop = tester.getTopLeft(cards.first).dy;
       final inFirstRow = cards.where((card) => tester.getTopLeft(card).dy == firstRowTop).length;
       expect(inFirstRow, columns);
