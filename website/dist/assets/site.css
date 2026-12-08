@@ -80,6 +80,14 @@ h3 { margin-bottom: 8px; font-size: 1.25rem; font-weight: 750; line-height: 1.2;
 .mode-tag { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 18px; padding: 8px 16px; border-radius: 999px; background: var(--brand); color: #fff; font-family: var(--round); font-size: .92rem; font-weight: 750; }
 .mode-tag svg { width: 16px; height: 16px; }
 .mode-card .phone { align-self: end; width: 190px; margin-bottom: -105px; border-width: 7px; border-radius: 32px; box-shadow: var(--shadow-soft); }
+.modes-more { margin-top: 20px; }
+.mode-card.mode-small { grid-template-columns: 1fr; gap: 0; align-content: start; padding-bottom: 6px; }
+.mode-who { background: #ffd4bb; }
+.mode-light { background: var(--sun); }
+.mode-monsters { background: #f6dcef; }
+.mode-shapes { background: var(--mint); }
+.mode-small .mode-tag { justify-self: start; }
+.mode-art { width: 100%; max-width: 340px; height: auto; margin-bottom: 20px; }
 
 /* Scenes */
 .scene-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
