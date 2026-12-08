@@ -14,7 +14,7 @@ import 'scene_list_screen.dart';
 import 'shapes_screen.dart';
 
 /// The first screen: four big cards, one per game. The ten picture scenes
-/// are one of them, behind the «Сцены» card.
+/// are one of them, behind the «Слова» card.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
@@ -44,7 +44,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-/// The scenes on the «Сцены» card, two by two.
+/// The scenes on the «Слова» card, two by two.
 const _sceneThumbs = ['farm', 'zoo', 'sea', 'toys'];
 
 class _HomeScreenState extends State<HomeScreen> {
@@ -59,20 +59,20 @@ class _HomeScreenState extends State<HomeScreen> {
     final cards = [
       _GameCard(
         key: const ValueKey('scenes_card'),
-        title: 'Сцены',
+        title: 'Слова',
         onTap: () => _open(
             widget.scenesScreenBuilder ?? (_) => SceneListScreen(contentRepository: widget.contentRepository)),
         picture: const _ScenesCollage(),
       ),
       _GameCard(
         key: const ValueKey('monsters_card'),
-        title: 'Монстрики',
+        title: 'Цвета',
         onTap: () => _open(widget.monstersScreenBuilder ?? (_) => const MonstersScreen()),
         picture: const MonstersThumbnail(),
       ),
       _GameCard(
         key: const ValueKey('shapes_game_card'),
-        title: 'Фигурки',
+        title: 'Фигуры',
         onTap: () => _open(widget.shapesScreenBuilder ?? (_) => const ShapesScreen()),
         picture: ColoredBox(
           color: const Color(0xFFFFF0E1),
