@@ -19,7 +19,7 @@ class OppositeArt extends StatelessWidget {
   /// The pictures this widget can draw.
   static const ids = {
     'big', 'small', 'long', 'short', 'fast', 'slow', 'tall', 'low', 'many', 'few',
-    'inside', 'outside', 'day', 'night', 'full', 'empty', 'asleep', 'awake',
+    'whole', 'bitten', 'inside', 'outside', 'day', 'night', 'full', 'empty', 'asleep', 'awake',
   };
 
   @override
@@ -77,6 +77,10 @@ class _ArtPainter extends CustomPainter {
         _apples(c, many: true);
       case 'few':
         _apples(c, many: false);
+      case 'whole':
+        _bigApple(c, bitten: false);
+      case 'bitten':
+        _bigApple(c, bitten: true);
       case 'inside':
         _kennel(c, inside: true);
       case 'outside':
@@ -528,4 +532,39 @@ void _catAsleep(_Pen c) {
   for (final (x, y, s) in const [(92.0, 82.0, 10.0), (110.0, 60.0, 14.0), (134.0, 32.0, 18.0)]) {
     c.outline(Path()..moveTo(x, y)..lineTo(x + s, y)..lineTo(x, y + s)..lineTo(x + s, y + s), width: 3, color: _blue);
   }
+}
+
+/// One big apple, whole or with a bite out of its side.
+void _bigApple(_Pen c, {required bool bitten}) {
+  const at = Offset(100, 90);
+  const r = 50.0;
+  c.groundShadow(100, 100);
+  c.outline(Path()..moveTo(at.dx, at.dy - r * .8)..quadraticBezierTo(at.dx + 3, at.dy - r * 1.3, at.dx + 8, at.dy - r * 1.45), width: 5);
+  c.shape(_ellipse(at.dx + 22, at.dy - 58, 32, 16), _green, line: 2.5);
+  var apple = Path()
+    ..moveTo(at.dx, at.dy - r * .75)
+    ..cubicTo(at.dx + r * 1.3, at.dy - r * 1.3, at.dx + r * 1.3, at.dy + r, at.dx, at.dy + r)
+    ..cubicTo(at.dx - r * 1.3, at.dy + r, at.dx - r * 1.3, at.dy - r * 1.3, at.dx, at.dy - r * .75)
+    ..close();
+  if (bitten) {
+    // A big bite out of the right side: the notch is gone, and a band of
+    // pale flesh runs along its edge.
+    List<Rect> bites(double grow) => [
+          for (final (x, y) in const [(142.0, 66.0), (148.0, 92.0), (142.0, 118.0)])
+            Rect.fromCircle(center: Offset(x, y), radius: 19 + grow),
+        ];
+    final bite = _blob(bites(0));
+    final rest = Path.combine(PathOperation.difference, apple, bite);
+    final flesh = Path.combine(PathOperation.difference, Path.combine(PathOperation.intersect, apple, _blob(bites(9))), bite);
+    c.shape(rest, _red, line: 0);
+    c.fill(flesh, const Color(0xFFFFF3D6));
+    for (final p in const [Offset(116, 84), Offset(118, 100)]) {
+      c.shape(_ellipse(p.dx, p.dy, 6, 9), _brown, line: 1);
+    }
+    c.fill(_ellipse(at.dx - 22, at.dy - 14, 14, 24), const Color(0x66FFFFFF));
+    c.outline(rest);
+    return;
+  }
+  c.shape(apple, _red);
+  c.fill(_ellipse(at.dx - 22, at.dy - 14, 14, 24), const Color(0x66FFFFFF));
 }

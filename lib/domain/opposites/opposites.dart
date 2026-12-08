@@ -66,6 +66,8 @@ const oppositePairs = [
       OppositeSide('low', 'Низкий', OppositeMotion.hop)),
   OppositePair('amount', OppositeSide('many', 'Много', OppositeMotion.hop),
       OppositeSide('few', 'Мало', OppositeMotion.hop)),
+  OppositePair('apple', OppositeSide('whole', 'Целое', OppositeMotion.hop),
+      OppositeSide('bitten', 'Надкусанное', OppositeMotion.sway)),
   OppositePair('kennel', OppositeSide('inside', 'Внутри', OppositeMotion.hop),
       OppositeSide('outside', 'Снаружи', OppositeMotion.hop)),
   OppositePair('time', OppositeSide('day', 'День', OppositeMotion.sway),
