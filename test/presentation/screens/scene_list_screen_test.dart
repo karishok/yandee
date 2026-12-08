@@ -8,13 +8,16 @@ import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:yandee/data/content_repository.dart';
 import 'package:yandee/presentation/screens/scene_list_screen.dart';
+import 'package:yandee/platform/review_prompt.dart';
 import 'package:yandee/domain/play_timer.dart';
 import 'package:yandee/presentation/screens/parental_gate_screen.dart';
 import 'package:yandee/presentation/screens/parents_screen.dart';
 import 'package:yandee/presentation/widgets/play_timer_scope.dart';
 
 import '../../support/fixture_assets.dart';
+import '../../support/memory_review_prompt_storage.dart';
 import '../../support/parental_gate_helper.dart';
+import '../../support/screen_sizes.dart';
 
 // The brief's `_seedScene` writes raw placeholder bytes ([1, 2, 3]) for
 // thumb.png. SceneListScreen's card renders that file through a real
@@ -61,6 +64,31 @@ Future<void> _pumpAndSettleReal(WidgetTester tester) async {
 }
 
 void main() {
+  for (final size in tabletWindowSizes) {
+    testWidgets('lays out in a ${describeSize(size)} window', (tester) async {
+      useScreenSize(tester, size);
+      late Directory cacheRoot;
+
+      await tester.runAsync(() async {
+        cacheRoot = await Directory.systemTemp.createTemp('yandee_list_test_');
+        await _seedScene(cacheRoot, 'farm', 'Ферма');
+        final repository = ContentRepository(
+          httpClient: MockClient((_) async => throw const SocketException('offline')),
+          baseUrl: Uri.parse('https://example.invalid/v1/'),
+          cacheRootProvider: () async => cacheRoot,
+        );
+
+        await tester.pumpWidget(MaterialApp(home: SceneListScreen(contentRepository: repository)));
+        await _pumpAndSettleReal(tester);
+      });
+      addTearDown(() => cacheRoot.delete(recursive: true));
+
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Ферма'), findsOneWidget);
+    });
+  }
+
   testWidgets('shows cached scenes as cards', (tester) async {
     late Directory cacheRoot;
 
@@ -147,6 +175,58 @@ void main() {
     await tester.pumpAndSettle();
     await solveParentalGate(tester);
     expect(find.byType(ParentsScreen), findsOneWidget);
+  });
+
+  testWidgets('leaving the parents menu asks the store for its rating sheet, when the time has come', (tester) async {
+    late Directory cacheRoot;
+    var requests = 0;
+    final storage = MemoryReviewPromptStorage(const ReviewPromptState(playDays: 3));
+    final prompter = ReviewPrompter(storage: storage, requestReview: () async {
+      requests++;
+      return true;
+    });
+
+    await tester.runAsync(() async {
+      cacheRoot = await Directory.systemTemp.createTemp('yandee_list_test_review_');
+      await _seedScene(cacheRoot, 'city', 'Город');
+      final repository = ContentRepository(
+        httpClient: MockClient((_) async => throw const SocketException('offline')),
+        baseUrl: Uri.parse('https://example.invalid/v1/'),
+        cacheRootProvider: () async => cacheRoot,
+      );
+
+      await tester.pumpWidget(PlayTimerProvider(
+        timer: PlayTimer(),
+        child: MaterialApp(home: SceneListScreen(contentRepository: repository, reviewPrompter: prompter)),
+      ));
+      await _pumpAndSettleReal(tester);
+    });
+    addTearDown(() => cacheRoot.delete(recursive: true));
+    await tester.pump();
+
+    // Closing the gate without solving it never asks: the child may be holding the phone.
+    await tester.tap(find.byKey(const ValueKey('settings_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('parental_gate_close')));
+    await tester.pumpAndSettle();
+    expect(requests, 0);
+
+    await tester.tap(find.byKey(const ValueKey('settings_button')));
+    await tester.pumpAndSettle();
+    await solveParentalGate(tester);
+    expect(requests, 0, reason: 'not while the parent is using the menu');
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(requests, 1);
+
+    // The next visit to the menu does not ask again.
+    await tester.tap(find.byKey(const ValueKey('settings_button')));
+    await tester.pumpAndSettle();
+    await solveParentalGate(tester);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(requests, 1);
   });
 
   testWidgets('a second tap on the settings button does not stack a second gate', (tester) async {
@@ -258,6 +338,8 @@ void main() {
   });
 
   testWidgets('shows the "Монстрики" game as the first card of the grid, and it opens the game', (tester) async {
+    // Written for the phone grid: two cards per row, the first scene below.
+    useScreenSize(tester, phoneScreen);
     late Directory cacheRoot;
 
     await tester.runAsync(() async {
@@ -367,4 +449,45 @@ void main() {
     expect(find.text('Плохая'), findsOneWidget);
     expect(find.byIcon(Icons.image_not_supported), findsOneWidget);
   });
+
+  for (final (size, columns) in const [
+    (phoneScreen, 2),
+    (ipadMiniScreen, 3),
+    (ipad11Screen, 4),
+    (ipad13Screen, 4),
+  ]) {
+    testWidgets('lays the cards out in $columns columns on a ${describeSize(size)} screen', (tester) async {
+      useScreenSize(tester, size);
+      late Directory cacheRoot;
+
+      await tester.runAsync(() async {
+        cacheRoot = await Directory.systemTemp.createTemp('yandee_list_test_');
+        for (var i = 0; i < 4; i++) {
+          await _seedScene(cacheRoot, 'scene$i', 'Сцена $i');
+        }
+        final repository = ContentRepository(
+          httpClient: MockClient((_) async => throw const SocketException('offline')),
+          baseUrl: Uri.parse('https://example.invalid/v1/'),
+          cacheRootProvider: () async => cacheRoot,
+        );
+
+        await tester.pumpWidget(MaterialApp(home: SceneListScreen(contentRepository: repository)));
+        await _pumpAndSettleReal(tester);
+      });
+      addTearDown(() => cacheRoot.delete(recursive: true));
+
+      await tester.pump();
+
+      // Two games and four scenes: six cards, so the first row is full on
+      // every size here.
+      final cards = [
+        find.byKey(const ValueKey('monsters_card')),
+        find.byKey(const ValueKey('shapes_game_card')),
+        for (var i = 0; i < 4; i++) find.byKey(ValueKey('scene_card_scene$i')),
+      ];
+      final firstRowTop = tester.getTopLeft(cards.first).dy;
+      final inFirstRow = cards.where((card) => tester.getTopLeft(card).dy == firstRowTop).length;
+      expect(inFirstRow, columns);
+    });
+  }
 }

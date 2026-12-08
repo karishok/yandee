@@ -4,6 +4,7 @@ import '../models/scene_object.dart';
 import 'find_mode.dart' show shuffleFindOrder;
 import 'scene_mode.dart';
 import 'scene_mode_effects.dart';
+import 'tap_reaction.dart';
 
 /// «Кто это?» — Find mode by ear. The child hears the sound a thing makes
 /// (a cow's moo, a tractor's rattle) and taps whoever or whatever makes it;
@@ -68,14 +69,20 @@ class WhoSaysMode implements SceneMode {
 
   @override
   void onObjectTapped(SceneObject object) {
-    if (_waitingForCorrectFeedback) return;
     final target = currentTarget;
-    if (target == null) return;
+    if (_waitingForCorrectFeedback || target == null) {
+      // Praise still playing, or the round is over: nothing to judge, but
+      // no touch on an object goes unanswered.
+      effects.reactToTap(object, TapReaction.jump);
+      return;
+    }
 
     if (object.label != target.label) {
+      effects.reactToTap(object, TapReaction.wrong);
       effects.hintThenRepeatSound(target);
       return;
     }
+    effects.reactToTap(object, TapReaction.correct);
     _waitingForCorrectFeedback = true;
     unawaited(_advanceAfterCorrectAnswer());
   }

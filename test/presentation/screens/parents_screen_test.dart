@@ -2,15 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yandee/domain/play_timer.dart';
 import 'package:yandee/platform/external_links.dart';
+import 'package:yandee/platform/review_prompt.dart';
 import 'package:yandee/presentation/screens/about_screen.dart';
 import 'package:yandee/presentation/screens/guided_access_screen.dart';
 import 'package:yandee/presentation/screens/parents_screen.dart';
 import 'package:yandee/presentation/widgets/play_timer_scope.dart';
+import '../../support/memory_review_prompt_storage.dart';
+import '../../support/screen_sizes.dart';
 
 class _Harness {
   final timer = PlayTimer();
   final opened = <Uri>[];
   var opens = true;
+  final reviewStorage = MemoryReviewPromptStorage();
+  late final reviewPrompter = ReviewPrompter(storage: reviewStorage, requestReview: () async => true);
 
   Widget build({TargetPlatform platform = TargetPlatform.iOS, String? installer}) => PlayTimerProvider(
         timer: timer,
@@ -23,12 +28,22 @@ class _Harness {
             readVersion: () async => '1.2.0 (5)',
             readInstaller: () async => installer,
             platform: platform,
+            reviewPrompter: reviewPrompter,
           ),
         ),
       );
 }
 
 void main() {
+  for (final size in tabletWindowSizes) {
+    testWidgets('lays out in a ${describeSize(size)} window', (tester) async {
+      useScreenSize(tester, size);
+      await tester.pumpWidget(_Harness().build());
+      expect(tester.takeException(), isNull);
+      expect(find.text('Таймер игры'), findsOneWidget);
+    });
+  }
+
   testWidgets('has the timer, app lock, feedback, rating and about entries', (tester) async {
     await tester.pumpWidget(_Harness().build());
     expect(find.text('Для родителей'), findsOneWidget);
@@ -101,11 +116,31 @@ void main() {
     expect(play.opened, [googlePlayUri]);
   });
 
+  testWidgets('after opening the store page from the menu, the rating sheet is not asked for soon', (tester) async {
+    final h = _Harness();
+    await tester.pumpWidget(h.build());
+    await tester.tap(find.byKey(const ValueKey('parents_rate_tile')));
+    await tester.pumpAndSettle();
+    expect(h.reviewStorage.state.lastAskedAt, isNotNull);
+
+    final failed = _Harness()..opens = false;
+    await tester.pumpWidget(failed.build());
+    await tester.tap(find.byKey(const ValueKey('parents_rate_tile')));
+    await tester.pumpAndSettle();
+    expect(failed.reviewStorage.state.lastAskedAt, isNull);
+  });
+
   testWidgets('«О приложении» opens the About screen', (tester) async {
     await tester.pumpWidget(_Harness().build());
     await tester.scrollUntilVisible(find.byKey(const ValueKey('parents_about_tile')), 100);
     await tester.tap(find.byKey(const ValueKey('parents_about_tile')));
     await tester.pumpAndSettle();
     expect(find.byType(AboutScreen), findsOneWidget);
+  });
+
+  testWidgets('on an iPad the menu is a 560 pt column, not the whole screen', (tester) async {
+    useScreenSize(tester, ipad11Screen);
+    await tester.pumpWidget(_Harness().build());
+    expect(tester.getSize(find.byType(ListView)).width, 560);
   });
 }
