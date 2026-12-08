@@ -60,9 +60,9 @@ class _ArtPainter extends CustomPainter {
     final c = _Pen(canvas);
     switch (id) {
       case 'big':
-        _ball(c, 62);
+        _sittingBear(c, 1);
       case 'small':
-        _ball(c, 22);
+        _sittingBear(c, .42);
       case 'long':
         _train(c, 3);
       case 'short':
@@ -147,6 +147,44 @@ class _Pen {
 }
 
 // ------------------------------------------------------------- the pictures
+
+/// A teddy bear sitting on the ground, [k] times its full size: the big
+/// bear and the little one are the same bear, so only the size differs.
+void _sittingBear(_Pen c, double k) {
+  Offset at(double x, double y) => Offset(100 + x * k, _ground - y * k);
+  Rect oval(double x, double y, double w, double h) => Rect.fromCenter(center: at(x, y), width: w * k, height: h * k);
+  final line = 3 * math.sqrt(k).clamp(.7, 1.0);
+  c.groundShadow(100, 130 * k);
+  // Body and belly.
+  c.shape(Path()..addOval(oval(0, 40, 92, 80)), _brown, line: line);
+  c.shape(Path()..addOval(oval(0, 36, 52, 48)), _lightBrown, line: 0);
+  // Arms.
+  for (final side in [-1.0, 1.0]) {
+    c.shape(Path()..addOval(oval(side * 44, 48, 24, 40)), _brown, line: line);
+  }
+  // Feet, soles to us.
+  for (final side in [-1.0, 1.0]) {
+    c.shape(Path()..addOval(oval(side * 28, 12, 36, 26)), _brown, line: line);
+    c.shape(Path()..addOval(oval(side * 28, 12, 20, 14)), _lightBrown, line: 0);
+  }
+  // Head.
+  for (final side in [-1.0, 1.0]) {
+    c.shape(Path()..addOval(oval(side * 30, 128, 26, 26)), _brown, line: line);
+    c.shape(Path()..addOval(oval(side * 30, 128, 13, 13)), _lightBrown, line: 0);
+  }
+  c.shape(Path()..addOval(oval(0, 102, 84, 70)), _brown, line: line);
+  c.shape(Path()..addOval(oval(0, 90, 38, 28)), _lightBrown, line: 0);
+  c.shape(Path()..addOval(oval(0, 96, 14, 9)), _ink, line: 0);
+  for (final side in [-1.0, 1.0]) {
+    c.dot(at(side * 17, 110), 4 * k + .8);
+    c.dot(at(side * 17 + 1.5, 111.5), 1.4 * k + .3, _white);
+  }
+  c.outline(
+      Path()
+        ..moveTo(at(-8, 86).dx, at(-8, 86).dy)
+        ..quadraticBezierTo(at(0, 80).dx, at(0, 80).dy, at(8, 86).dx, at(8, 86).dy),
+      width: line * .9);
+}
 
 void _ball(_Pen c, double r) {
   final center = Offset(100, _ground - r);
