@@ -12,6 +12,7 @@ import '../../domain/shapes/shape_kind.dart';
 import '../../domain/shapes/shape_phrases.dart';
 import '../../domain/shapes/shape_picture.dart';
 import '../../domain/shapes/shapes_game.dart';
+import '../../platform/usage_stats.dart';
 import '../shapes/shape_art.dart';
 import '../shapes/shape_picture_view.dart';
 
@@ -134,6 +135,7 @@ class _ShapesScreenState extends State<ShapesScreen> with TickerProviderStateMix
       if (mounted) setState(() => _bundled = value);
     });
     _game = widget.gameFactory?.call() ?? ShapesGame();
+    UsageStats.instance.count('shapes.open');
     final session = _session;
     _pause(400).then((_) {
       if (_stale(session)) return;
@@ -326,6 +328,7 @@ class _ShapesScreenState extends State<ShapesScreen> with TickerProviderStateMix
   }
 
   Future<void> _celebrate(DropResult result, int session) async {
+    UsageStats.instance.count('shapes.done.${UsageStatsPolicy.part(_game.picture.id)}');
     await _pause(350);
     if (_stale(session)) return;
     setState(() => _alive = true);
