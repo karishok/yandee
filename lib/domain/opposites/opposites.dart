@@ -26,6 +26,16 @@ enum OppositeMotion {
 
   /// Rocks from side to side.
   sway,
+
+  /// Stretches up, taller still, and settles back.
+  grow,
+
+  /// Squashes down, lower still, and springs back.
+  squash,
+
+  /// Stays put: the picture itself plays out the word (a ladybird takes
+  /// off, stars twinkle, Zzz float up).
+  still,
 }
 
 /// One half of a pair: a picture and the word it shows.
@@ -57,24 +67,24 @@ class OppositePair {
 /// feelings (hot, wet, sad…) proved unclear without words around them.
 const oppositePairs = [
   OppositePair('size', OppositeSide('big', 'Большой', OppositeMotion.heavyHop),
-      OppositeSide('small', 'Маленький', OppositeMotion.hop)),
+      OppositeSide('small', 'Маленький', OppositeMotion.still)),
   OppositePair('length', OppositeSide('long', 'Длинный', OppositeMotion.dash),
       OppositeSide('short', 'Короткий', OppositeMotion.dash)),
   OppositePair('speed', OppositeSide('fast', 'Быстрый', OppositeMotion.dash),
       OppositeSide('slow', 'Медленный', OppositeMotion.creep)),
-  OppositePair('height', OppositeSide('tall', 'Высокий', OppositeMotion.sway),
-      OppositeSide('low', 'Низкий', OppositeMotion.hop)),
-  OppositePair('amount', OppositeSide('many', 'Много', OppositeMotion.hop),
+  OppositePair('height', OppositeSide('tall', 'Высокий', OppositeMotion.grow),
+      OppositeSide('low', 'Низкий', OppositeMotion.squash)),
+  OppositePair('amount', OppositeSide('many', 'Много', OppositeMotion.still),
       OppositeSide('few', 'Мало', OppositeMotion.hop)),
   OppositePair('apple', OppositeSide('whole', 'Целое', OppositeMotion.hop),
       OppositeSide('bitten', 'Надкусанное', OppositeMotion.sway)),
-  OppositePair('kennel', OppositeSide('inside', 'Внутри', OppositeMotion.hop),
+  OppositePair('kennel', OppositeSide('inside', 'Внутри', OppositeMotion.still),
       OppositeSide('outside', 'Снаружи', OppositeMotion.hop)),
-  OppositePair('time', OppositeSide('day', 'День', OppositeMotion.sway),
-      OppositeSide('night', 'Ночь', OppositeMotion.sway)),
-  OppositePair('basket', OppositeSide('full', 'Полная', OppositeMotion.heavyHop),
+  OppositePair('time', OppositeSide('day', 'День', OppositeMotion.still),
+      OppositeSide('night', 'Ночь', OppositeMotion.still)),
+  OppositePair('basket', OppositeSide('full', 'Полная', OppositeMotion.still),
       OppositeSide('empty', 'Пустая', OppositeMotion.hop)),
-  OppositePair('sleep', OppositeSide('asleep', 'Спит', OppositeMotion.sway),
+  OppositePair('sleep', OppositeSide('asleep', 'Спит', OppositeMotion.still),
       OppositeSide('awake', 'Проснулся', OppositeMotion.hop)),
 ];
 

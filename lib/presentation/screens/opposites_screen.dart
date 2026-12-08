@@ -48,6 +48,9 @@ class _OppositesScreenState extends State<OppositesScreen> {
 
   /// Bumped on each tap of a side, to start its movement again.
   final List<int> _runs = [0, 0];
+
+  /// Bumped when the elephant stomps: the whole pair shakes.
+  int _stomps = 0;
   Timer? _hint;
 
   @override
@@ -74,7 +77,10 @@ class _OppositesScreenState extends State<OppositesScreen> {
   void _tap(int side) {
     _hint?.cancel();
     final line = _game.tap(side);
-    setState(() => _runs[side]++);
+    setState(() {
+      _runs[side]++;
+      if (_game.pair.sides[side].id == 'big') _stomps++;
+    });
     unawaited(_voice.say(line));
   }
 
@@ -112,7 +118,7 @@ class _OppositesScreenState extends State<OppositesScreen> {
                       opacity: animation,
                       child: ScaleTransition(scale: Tween(begin: .92, end: 1.0).animate(animation), child: child),
                     ),
-                    child: _buildPair(),
+                    child: _Shake(key: ValueKey('pair_${_game.pair.id}'), run: _stomps, child: _buildPair()),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -235,7 +241,7 @@ class _SideCard extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                     child: Center(
-                      child: _Moving(motion: side.motion, run: run, child: OppositeArt(side.id)),
+                      child: _Moving(side: side, run: run),
                     ),
                   ),
                 ),
@@ -248,23 +254,35 @@ class _SideCard extends StatelessWidget {
   }
 }
 
-/// Plays [motion] on [child] once each time [run] changes.
+/// Plays the side's movement, and its picture's own little show, once
+/// each time [run] changes.
 class _Moving extends StatelessWidget {
-  const _Moving({required this.motion, required this.run, required this.child});
+  const _Moving({required this.side, required this.run});
 
-  final OppositeMotion motion;
+  final OppositeSide side;
   final int run;
-  final Widget child;
 
-  static Duration _duration(OppositeMotion motion) => Duration(
-          milliseconds: switch (motion) {
-        OppositeMotion.hop => 600,
-        OppositeMotion.heavyHop => 900,
-        OppositeMotion.float => 2200,
-        OppositeMotion.shudder => 650,
-        OppositeMotion.dash => 1300,
-        OppositeMotion.creep => 2600,
-        OppositeMotion.sway => 1000,
+  OppositeMotion get motion => side.motion;
+
+  Duration get _duration => Duration(
+          milliseconds: switch (side.id) {
+        'small' => 1800,
+        'long' => 1800,
+        'day' || 'night' => 1600,
+        'asleep' => 2200,
+        'many' || 'full' => 1100,
+        _ => switch (motion) {
+            OppositeMotion.hop => 600,
+            OppositeMotion.heavyHop => 900,
+            OppositeMotion.float => 2200,
+            OppositeMotion.shudder => 650,
+            OppositeMotion.dash => 1300,
+            OppositeMotion.creep => 2600,
+            OppositeMotion.sway => 1000,
+            OppositeMotion.grow => 1100,
+            OppositeMotion.squash => 800,
+            OppositeMotion.still => 1000,
+          },
       });
 
   @override
@@ -272,15 +290,20 @@ class _Moving extends StatelessWidget {
     return TweenAnimationBuilder<double>(
       key: ValueKey(run),
       tween: Tween(begin: run == 0 ? 1 : 0, end: 1),
-      duration: _duration(motion),
-      builder: (context, t, child) => _transform(t, child!),
-      child: child,
+      duration: _duration,
+      builder: (context, t, _) => _transform(t, OppositeArt(side.id, t: t >= 1 ? 0 : t)),
     );
   }
 
   Widget _transform(double t, Widget child) {
     final arc = math.sin(math.pi * t);
     switch (motion) {
+      case OppositeMotion.still:
+        return child;
+      case OppositeMotion.grow:
+        return Transform.scale(scaleY: 1 + .14 * arc, scaleX: 1 - .03 * arc, alignment: Alignment.bottomCenter, child: child);
+      case OppositeMotion.squash:
+        return Transform.scale(scaleY: 1 - .3 * arc, scaleX: 1 + .1 * arc, alignment: Alignment.bottomCenter, child: child);
       case OppositeMotion.hop:
         final land = t > .8 ? math.sin(math.pi * (t - .8) / .2) : 0.0;
         return FractionalTranslation(
@@ -295,10 +318,7 @@ class _Moving extends StatelessWidget {
           child: Transform.scale(scaleY: 1 - .1 * land, scaleX: 1 + .07 * land, alignment: Alignment.bottomCenter, child: child),
         );
       case OppositeMotion.float:
-        return FractionalTranslation(
-          translation: Offset(.05 * math.sin(4 * math.pi * t) * arc, -.4 * arc),
-          child: child,
-        );
+        return FractionalTranslation(translation: Offset(.05 * math.sin(4 * math.pi * t) * arc, -.4 * arc), child: child);
       case OppositeMotion.shudder:
         return FractionalTranslation(translation: Offset(.025 * math.sin(12 * math.pi * t) * (1 - t), 0), child: child);
       case OppositeMotion.dash:
@@ -307,20 +327,37 @@ class _Moving extends StatelessWidget {
         if (t < .45) {
           x = 1.4 * math.pow(t / .45, 2);
         } else {
-          final back = (t - .45) / .55;
-          x = -1.4 * math.pow(1 - back, 2);
+          x = -1.4 * math.pow(1 - (t - .45) / .55, 2);
         }
         return FractionalTranslation(translation: Offset(t >= 1 ? 0 : x, 0), child: child);
       case OppositeMotion.creep:
         return FractionalTranslation(translation: Offset(.1 * arc, 0), child: child);
       case OppositeMotion.sway:
-        return Transform.rotate(
-          angle: .12 * math.sin(2 * math.pi * t) * (1 - t),
-          alignment: Alignment.bottomCenter,
-          child: child,
-        );
+        return Transform.rotate(angle: .12 * math.sin(2 * math.pi * t) * (1 - t), alignment: Alignment.bottomCenter, child: child);
     }
   }
+}
+
+/// Shakes [child] as the elephant lands, each time [run] changes.
+class _Shake extends StatelessWidget {
+  const _Shake({super.key, required this.run, required this.child});
+
+  final int run;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        key: ValueKey('shake_$run'),
+        tween: Tween(begin: run == 0 ? 1 : 0, end: 1),
+        // Matches the elephant's heavy hop: the shake starts as it lands.
+        duration: const Duration(milliseconds: 1300),
+        builder: (context, t, child) {
+          final k = ((t - .45) / .55).clamp(0.0, 1.0);
+          final dx = k == 0 || k == 1 ? 0.0 : 7 * math.sin(10 * math.pi * k) * (1 - k);
+          return Transform.translate(offset: Offset(dx, dx.abs() * .4), child: child);
+        },
+        child: child,
+      );
 }
 
 /// The way to the next pair. It always works; once both pictures have

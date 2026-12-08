@@ -9,7 +9,11 @@ import 'package:flutter/widgets.dart';
 /// same ground line, so the two halves of a pair are to the same scale:
 /// the big ball really is bigger than the small one.
 class OppositeArt extends StatelessWidget {
-  const OppositeArt(this.sideId, {super.key});
+  const OppositeArt(this.sideId, {super.key, this.t = 0});
+
+  /// How far the picture's own little show has got, 0 to 1: a ladybird's
+  /// flight, twinkling stars, the Zzz of a sleeping cat. 0 is at rest.
+  final double t;
 
   /// [OppositeSide.id]: `big`, `small`, `long`…
   final String sideId;
@@ -24,7 +28,7 @@ class OppositeArt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      AspectRatio(aspectRatio: board.width / board.height, child: CustomPaint(painter: _ArtPainter(sideId)));
+      AspectRatio(aspectRatio: board.width / board.height, child: CustomPaint(painter: _ArtPainter(sideId, t)));
 }
 
 const _ink = Color(0xFF4A3B30);
@@ -44,9 +48,10 @@ const _shadow = Color(0x22000000);
 const _ground = 150.0;
 
 class _ArtPainter extends CustomPainter {
-  _ArtPainter(this.id);
+  _ArtPainter(this.id, this.t);
 
   final String id;
+  final double t;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -60,7 +65,7 @@ class _ArtPainter extends CustomPainter {
       case 'big':
         _elephant(c);
       case 'small':
-        _ladybug(c);
+        _ladybug(c, t);
       case 'long':
         _train(c, 3);
       case 'short':
@@ -74,7 +79,7 @@ class _ArtPainter extends CustomPainter {
       case 'low':
         _bush(c);
       case 'many':
-        _apples(c, many: true);
+        _apples(c, many: true, t: t);
       case 'few':
         _apples(c, many: false);
       case 'whole':
@@ -82,19 +87,19 @@ class _ArtPainter extends CustomPainter {
       case 'bitten':
         _bigApple(c, bitten: true);
       case 'inside':
-        _kennel(c, inside: true);
+        _kennel(c, inside: true, t: t);
       case 'outside':
         _kennel(c, inside: false);
       case 'day':
-        _sky(c, day: true);
+        _sky(c, day: true, t: t);
       case 'night':
-        _sky(c, day: false);
+        _sky(c, day: false, t: t);
       case 'full':
-        _basket(c, full: true);
+        _basket(c, full: true, t: t);
       case 'empty':
         _basket(c, full: false);
       case 'asleep':
-        _catAsleep(c);
+        _catAsleep(c, t);
       case 'awake':
         _cat(c, fat: true);
     }
@@ -102,7 +107,7 @@ class _ArtPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ArtPainter oldDelegate) => oldDelegate.id != id;
+  bool shouldRepaint(_ArtPainter oldDelegate) => oldDelegate.id != id || oldDelegate.t != t;
 }
 
 /// Fills shapes and outlines them in the same soft dark ink.
@@ -289,7 +294,7 @@ void _elephant(_Pen c) {
 }
 
 /// A ladybird on a leaf: as small a creature as a child knows.
-void _ladybug(_Pen c) {
+void _ladybug(_Pen c, double t) {
   final leaf = Path()
     ..moveTo(52, _ground - 4)
     ..quadraticBezierTo(100, 112, 150, _ground - 4)
@@ -297,7 +302,14 @@ void _ladybug(_Pen c) {
     ..close();
   c.shape(leaf, _green);
   c.outline(Path()..moveTo(58, _ground - 4)..lineTo(144, _ground - 4), width: 2, color: const Color(0xFF3F8A45));
-  const center = Offset(100, 128);
+  // A tap sends it up in a loop over the leaf and back down.
+  final arc = math.sin(math.pi * t);
+  final center = Offset(100 + 40 * math.sin(2 * math.pi * t), 128 - 80 * arc);
+  if (t > 0 && t < 1) {
+    for (final side in [-1.0, 1.0]) {
+      c.fill(_ellipse(center.dx + side * 10, center.dy - 12, 16, 22), const Color(0x99FFFFFF));
+    }
+  }
   c.circle(center + const Offset(-15, 0), 8, _ink, line: 0);
   c.circle(center, 15, _red);
   c.canvas.drawLine(center + const Offset(0, -15), center + const Offset(0, 15), Paint()..color = _ink..strokeWidth = 2);
@@ -381,7 +393,7 @@ void _apple(_Pen c, Offset at, double r) {
   c.fill(_ellipse(at.dx - r * .4, at.dy - r * .25, r * .3, r * .5), const Color(0x66FFFFFF));
 }
 
-void _apples(_Pen c, {required bool many}) {
+void _apples(_Pen c, {required bool many, double t = 0}) {
   c.shape(_ellipse(100, _ground - 4, 170, 22), _white);
   const r = 15.0;
   final spots = many
@@ -391,8 +403,11 @@ void _apples(_Pen c, {required bool many}) {
           Offset(78, 76), Offset(110, 77), Offset(138, 74), Offset(96, 50), Offset(124, 50),
         ]
       : const [Offset(100, 128)];
-  for (final p in spots) {
-    _apple(c, p, r);
+  // A tap makes them hop one after another, like counting.
+  for (final (i, p) in spots.indexed) {
+    final local = (t * 1.6 - i * .045).clamp(0.0, 1.0);
+    final local2 = local >= 1 ? 0.0 : local;
+    _apple(c, p - Offset(0, 14 * math.sin(math.pi * local2 * 1.0).abs() * (local2 > 0 ? 1 : 0)), r);
   }
 }
 
@@ -424,7 +439,7 @@ void _puppy(_Pen c, Offset base, double k, {bool headOnly = false}) {
 }
 
 /// A kennel; the puppy is in it, looking out, or sitting beside it.
-void _kennel(_Pen c, {required bool inside}) {
+void _kennel(_Pen c, {required bool inside, double t = 0}) {
   c.groundShadow(inside ? 88 : 110, 160);
   const red = Color(0xFFC9583C);
   c.rrect(const Rect.fromLTRB(28, 82, 132, _ground), 3, red);
@@ -442,7 +457,8 @@ void _kennel(_Pen c, {required bool inside}) {
   if (inside) {
     c.canvas.save();
     c.canvas.clipPath(door);
-    _puppy(c, const Offset(80, 176), .62, headOnly: true);
+    // A tap: the puppy pops its head out of the door and ducks back.
+    _puppy(c, Offset(80, 176 - 14 * math.sin(math.pi * t)), .62, headOnly: true);
     c.canvas.restore();
     c.outline(door);
   } else {
@@ -451,15 +467,17 @@ void _kennel(_Pen c, {required bool inside}) {
 }
 
 /// A window on the world: a little house under the sun, or under the moon.
-void _sky(_Pen c, {required bool day}) {
+void _sky(_Pen c, {required bool day, double t = 0}) {
   final frame = RRect.fromRectAndRadius(const Rect.fromLTRB(14, 6, 186, _ground), const Radius.circular(16));
   c.canvas.save();
   c.canvas.clipRRect(frame);
   c.canvas.drawRRect(frame, Paint()..color = day ? const Color(0xFFBFE6F7) : const Color(0xFF26315C));
   if (day) {
+    // A tap makes the sun shine: its rays turn and reach out.
+    final glow = math.sin(math.pi * t);
     for (var i = 0; i < 10; i++) {
-      final d = Offset.fromDirection(i * math.pi / 5, 1);
-      c.canvas.drawLine(const Offset(140, 44) + d * 30, const Offset(140, 44) + d * 40,
+      final d = Offset.fromDirection(i * math.pi / 5 + t * math.pi / 2.5, 1);
+      c.canvas.drawLine(const Offset(140, 44) + d * 30, const Offset(140, 44) + d * (40 + 12 * glow),
           Paint()..color = _yellow..strokeWidth = 4..strokeCap = StrokeCap.round);
     }
     c.circle(const Offset(140, 44), 22, _yellow);
@@ -467,10 +485,13 @@ void _sky(_Pen c, {required bool day}) {
   } else {
     final moon = Path.combine(PathOperation.difference, _ellipse(140, 44, 44, 44), _ellipse(154, 36, 40, 40));
     c.shape(moon, const Color(0xFFFFE9A8), line: 0);
-    for (final p in const [Offset(40, 30), Offset(76, 22), Offset(104, 54), Offset(60, 64), Offset(170, 90), Offset(30, 84)]) {
+    // A tap makes the stars twinkle, one after another.
+    for (final (n, p) in const [Offset(40, 30), Offset(76, 22), Offset(104, 54), Offset(60, 64), Offset(170, 90), Offset(30, 84)].indexed) {
+      final local = (t * 1.5 - n * .1).clamp(0.0, 1.0);
+      final twinkle = 1 + .9 * math.sin(math.pi * local);
       final star = Path();
       for (var i = 0; i < 10; i++) {
-        final r = i.isEven ? 6.0 : 2.5;
+        final r = (i.isEven ? 6.0 : 2.5) * twinkle;
         final a = -math.pi / 2 + i * math.pi / 5;
         final q = p + Offset(math.cos(a) * r, math.sin(a) * r);
         i == 0 ? star.moveTo(q.dx, q.dy) : star.lineTo(q.dx, q.dy);
@@ -488,15 +509,17 @@ void _sky(_Pen c, {required bool day}) {
 }
 
 /// A wicker basket, heaped with apples or empty.
-void _basket(_Pen c, {required bool full}) {
+void _basket(_Pen c, {required bool full, double t = 0}) {
   c.groundShadow(100, 130);
   const wicker = Color(0xFFD9A15E);
   c.outline(Path()..moveTo(46, 94)..cubicTo(50, 18, 150, 18, 154, 94), width: 9);
   c.outline(Path()..moveTo(46, 94)..cubicTo(50, 18, 150, 18, 154, 94), width: 5, color: wicker);
   c.shape(_ellipse(100, 94, 120, 22), const Color(0xFF7A5232));
   if (full) {
-    for (final p in const [Offset(56, 88), Offset(82, 86), Offset(108, 87), Offset(134, 86), Offset(70, 66), Offset(96, 64), Offset(122, 66), Offset(96, 44)]) {
-      _apple(c, p, 14);
+    // A tap makes the heap jiggle: so many it barely fits.
+    for (final (i, p) in const [Offset(56, 88), Offset(82, 86), Offset(108, 87), Offset(134, 86), Offset(70, 66), Offset(96, 64), Offset(122, 66), Offset(96, 44)].indexed) {
+      final local = (t * 1.4 - (7 - i) * .05).clamp(0.0, 1.0);
+      _apple(c, p - Offset(0, 10 * math.sin(math.pi * (local >= 1 ? 0 : local))), 14);
     }
   }
   final body = Path()
@@ -515,7 +538,7 @@ void _basket(_Pen c, {required bool full}) {
 }
 
 /// The ginger cat curled up asleep, with its Zzz.
-void _catAsleep(_Pen c) {
+void _catAsleep(_Pen c, double t) {
   const ginger = Color(0xFFF2A65A);
   c.groundShadow(104, 140);
   c.shape(_ellipse(112, 124, 120, 56), ginger);
@@ -529,8 +552,13 @@ void _catAsleep(_Pen c) {
     c.outline(Path()..moveTo(x - 6, 118)..quadraticBezierTo(x, 124, x + 6, 118), width: 2.5);
   }
   c.shape(Path()..moveTo(55, 127)..lineTo(61, 127)..lineTo(58, 131)..close(), _pink, line: 1.5);
+  // A tap sends the Zzz floating up and away; new ones come back.
+  final lift = t >= 1 ? 0.0 : t;
   for (final (x, y, s) in const [(92.0, 82.0, 10.0), (110.0, 60.0, 14.0), (134.0, 32.0, 18.0)]) {
-    c.outline(Path()..moveTo(x, y)..lineTo(x + s, y)..lineTo(x, y + s)..lineTo(x + s, y + s), width: 3, color: _blue);
+    final fade = (1 - lift * 1.4).clamp(0.0, 1.0);
+    final dx = x + 18 * lift, dy = y - 40 * lift;
+    c.outline(Path()..moveTo(dx, dy)..lineTo(dx + s, dy)..lineTo(dx, dy + s)..lineTo(dx + s, dy + s),
+        width: 3, color: _blue.withValues(alpha: lift == 0 ? 1 : fade + (lift > .7 ? (lift - .7) * 3 : 0)));
   }
 }
 
