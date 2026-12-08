@@ -11,8 +11,7 @@ import 'package:yandee/domain/opposites/opposites.dart';
 ///
 /// Same voice and treatment as the "Монстрики" stand-ins
 /// (`tool/generate_monster_tts.dart`): the macOS `say` command with the
-/// Russian voice "Milena", pitched up a little by `ffmpeg`. «Громкий!» is
-/// made louder and «Тихий!» much softer, so the word sounds like itself.
+/// Russian voice "Milena", pitched up a little by `ffmpeg`.
 ///
 /// Usage: `dart run tool/generate_opposites_tts.dart`
 Future<void> main() async {
@@ -26,8 +25,6 @@ Future<void> main() async {
   const outputRate = 22050;
   const pitch = 1.12;
   const tempo = 0.95;
-  // Loudness by word, in decibels; the rest are left as they are.
-  const gain = {'word_loud': 4, 'word_quiet': -14};
 
   final outDir = Directory('assets/audio/opposites_tts')..createSync(recursive: true);
   final wanted = {for (final clip in OppositePhrases.allClips) '${clip.id}.m4a'};
@@ -42,17 +39,14 @@ Future<void> main() async {
   try {
     for (final clip in OppositePhrases.allClips) {
       final raw = '${temp.path}/${clip.id}.aiff';
-      // «Тихий» is said slowly, as if not to wake anyone.
-      final slow = clip.id == 'word_quiet' ? ['-r', '120'] : <String>[];
-      await _run('say', ['-v', voice, ...slow, '-o', raw, clip.text]);
+      await _run('say', ['-v', voice, '-o', raw, clip.text]);
 
       final output = '${outDir.path}/${clip.id}.m4a';
       await _run('ffmpeg', [
         '-y', '-loglevel', 'error',
         '-i', raw,
         '-af', 'aresample=$outputRate,asetrate=${(outputRate * pitch).round()},'
-            'aresample=$outputRate,atempo=${(tempo / pitch).toStringAsFixed(4)},'
-            'volume=${gain[clip.id] ?? 0}dB',
+            'aresample=$outputRate,atempo=${(tempo / pitch).toStringAsFixed(4)}',
         '-ac', '1',
         '-c:a', 'aac',
         '-b:a', '48k',

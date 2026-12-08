@@ -52,40 +52,30 @@ class OppositePair {
   List<OppositeSide> get sides => [first, second];
 }
 
-/// Every pair, in the order the game shows them. Where it can, a pair is
-/// the same thing twice, differing only in the quality named — the child
-/// then has nothing else to tell the two pictures apart by.
+/// Every pair, in the order the game shows them. Only qualities a picture
+/// shows by itself — size, length, speed, height, how many, where: states and
+/// feelings (hot, wet, sad…) proved unclear without words around them.
 const oppositePairs = [
   OppositePair('size', OppositeSide('big', 'Большой', OppositeMotion.heavyHop),
       OppositeSide('small', 'Маленький', OppositeMotion.hop)),
-  OppositePair('heat', OppositeSide('hot', 'Горячий', OppositeMotion.sway),
-      OppositeSide('cold', 'Холодный', OppositeMotion.shudder)),
-  OppositePair('wetness', OppositeSide('wet', 'Мокрый', OppositeMotion.shudder),
-      OppositeSide('dry', 'Сухой', OppositeMotion.hop)),
-  OppositePair('cleanness', OppositeSide('clean', 'Чистый', OppositeMotion.hop),
-      OppositeSide('dirty', 'Грязный', OppositeMotion.sway)),
-  OppositePair('lid', OppositeSide('open', 'Открытый', OppositeMotion.hop),
-      OppositeSide('closed', 'Закрытый', OppositeMotion.shudder)),
-  OppositePair('fullness', OppositeSide('full', 'Полный', OppositeMotion.sway),
-      OppositeSide('empty', 'Пустой', OppositeMotion.hop)),
-  OppositePair('loudness', OppositeSide('loud', 'Громкий', OppositeMotion.shudder),
-      OppositeSide('quiet', 'Тихий', OppositeMotion.creep)),
-  OppositePair('speed', OppositeSide('fast', 'Быстрый', OppositeMotion.dash),
-      OppositeSide('slow', 'Медленный', OppositeMotion.creep)),
-  OppositePair('mood', OppositeSide('happy', 'Весёлый', OppositeMotion.hop),
-      OppositeSide('sad', 'Грустный', OppositeMotion.sway)),
   OppositePair('length', OppositeSide('long', 'Длинный', OppositeMotion.dash),
       OppositeSide('short', 'Короткий', OppositeMotion.dash)),
+  OppositePair('speed', OppositeSide('fast', 'Быстрый', OppositeMotion.dash),
+      OppositeSide('slow', 'Медленный', OppositeMotion.creep)),
   OppositePair('height', OppositeSide('tall', 'Высокий', OppositeMotion.sway),
       OppositeSide('low', 'Низкий', OppositeMotion.hop)),
-  OppositePair('weight', OppositeSide('light', 'Лёгкий', OppositeMotion.float),
-      OppositeSide('heavy', 'Тяжёлый', OppositeMotion.shudder)),
-  OppositePair('firmness', OppositeSide('soft', 'Мягкий', OppositeMotion.heavyHop),
-      OppositeSide('hard', 'Твёрдый', OppositeMotion.shudder)),
-  OppositePair('girth', OppositeSide('fat', 'Толстый', OppositeMotion.heavyHop),
-      OppositeSide('thin', 'Тонкий', OppositeMotion.hop)),
   OppositePair('amount', OppositeSide('many', 'Много', OppositeMotion.hop),
       OppositeSide('few', 'Мало', OppositeMotion.hop)),
+  OppositePair('place', OppositeSide('up', 'Вверху', OppositeMotion.sway),
+      OppositeSide('down', 'Внизу', OppositeMotion.hop)),
+  OppositePair('kennel', OppositeSide('inside', 'Внутри', OppositeMotion.hop),
+      OppositeSide('outside', 'Снаружи', OppositeMotion.hop)),
+  OppositePair('time', OppositeSide('day', 'День', OppositeMotion.sway),
+      OppositeSide('night', 'Ночь', OppositeMotion.sway)),
+  OppositePair('basket', OppositeSide('full', 'Полная', OppositeMotion.heavyHop),
+      OppositeSide('empty', 'Пустая', OppositeMotion.hop)),
+  OppositePair('sleep', OppositeSide('asleep', 'Спит', OppositeMotion.sway),
+      OppositeSide('awake', 'Проснулся', OppositeMotion.hop)),
 ];
 
 /// Every phrase of the "Противоположности" game: one word per picture.
