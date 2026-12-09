@@ -162,7 +162,8 @@ void main() {
   testWidgets('a tap on the window, which lies on the wall, still puts the wall piece in place', (tester) async {
     final house = shapePictures.firstWhere((p) => p.id == 'house');
     var seed = 0;
-    while (ShapesGame(random: Random(seed), pictures: [house, shapePictures.first]).nextPiece().kind != ShapeKind.square) {
+    while (
+        ShapesGame(random: Random(seed), pictures: [house, shapePictures.first]).nextPiece().kind != ShapeKind.square) {
       seed++;
     }
     tester.view.physicalSize = const Size(390, 844);
@@ -195,8 +196,7 @@ void main() {
 
   testWidgets('the piece shakes at the wrong place, but not when picked up again', (tester) async {
     final h = await _start(tester);
-    double sway() =>
-        tester.widget<FractionalTranslation>(find.byKey(const ValueKey('shapes_shake'))).translation.dx;
+    double sway() => tester.widget<FractionalTranslation>(find.byKey(const ValueKey('shapes_shake'))).translation.dx;
     final gesture = await tester.startGesture(h.piece);
     await gesture.moveBy(const Offset(0, -30));
     await tester.pump();
@@ -253,9 +253,29 @@ void main() {
     expect(voice.disposeCalled, isTrue);
   });
 
-  testWidgets('the end of the chain is celebrated once, then the chain starts over', (tester) async {
+  testWidgets('the end of the chain is celebrated with «Ура!», then the game closes', (tester) async {
+    useScreenSize(tester, const Size(390, 844));
+    final voice = FakeShapesVoice();
+    late ShapesGame game;
     final chain = [shapePictures[10], shapePictures[11], shapePictures[2]];
-    final h = await _start(tester, seed: 2, pictures: chain);
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => ShapesScreen(
+              voiceFactory: () => voice,
+              gameFactory: () => game = ShapesGame(random: Random(2), pictures: chain),
+              bundledAssets: () async => const {},
+            ),
+          )),
+          child: const Text('открыть'),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('открыть'));
+    final h = _Harness(tester, voice);
+    await h.run(const Duration(milliseconds: 900));
+    h.game = game;
     final seen = <String>[];
     for (var i = 0; i < 3; i++) {
       seen.add(h.game.picture.id);
@@ -263,16 +283,12 @@ void main() {
       await h.run(const Duration(seconds: 8));
     }
     expect(seen.toSet().length, 3);
-    expect(h.voice.said.where((t) => t == 'Ура! Ты знаешь все фигурки!'), hasLength(1));
-    expect(h.voice.sfx.where((e) => e == ShapesSfx.allDone), hasLength(1));
-    final finished = seen.last;
-    expect(h.game.picture.id, isNot(finished));
-    for (var i = 0; i < 2; i++) {
-      await h.buildPicture();
-      await h.run(const Duration(seconds: 8));
-    }
-    expect(h.voice.said.where((t) => t == 'Ура! Ты знаешь все фигурки!'), hasLength(1));
-    expect(h.voice.sfx.where((e) => e == ShapesSfx.allDone), hasLength(1));
+    expect(voice.said.where((t) => t == 'Ура! Ты знаешь все фигурки!'), hasLength(1));
+    expect(voice.sfx.where((e) => e == ShapesSfx.allDone), hasLength(1));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.byType(ShapesScreen), findsNothing);
+    expect(find.text('открыть'), findsOneWidget);
+    expect(voice.disposeCalled, isTrue);
   });
 
   testWidgets('a voice that never finishes does not hold the game: the wrong piece still comes back', (tester) async {

@@ -340,6 +340,11 @@ class _ShapesScreenState extends State<ShapesScreen> with TickerProviderStateMix
       final win = _voice.say(ShapePhrases.winLine);
       await Future.wait([_pause(3200), _heardOut(win)]);
       if (_stale(session)) return;
+      // All pictures are built: the game ends here instead of going round
+      // again, back to where the child came from.
+      final navigator = Navigator.of(context);
+      if (navigator.canPop()) navigator.pop();
+      return;
     }
     _game.nextPicture();
     setState(() {
