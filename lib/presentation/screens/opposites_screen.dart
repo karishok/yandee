@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../audio/opposites_voice.dart';
 import '../../audio/opposites_voice_player.dart';
 import '../../domain/opposites/opposites.dart';
+import '../../platform/usage_stats.dart';
 import '../opposites/opposite_stages.dart';
 
 const _paper = Color(0xFFFFF8F0);
@@ -65,6 +66,7 @@ class _OppositesScreenState extends State<OppositesScreen> {
   @override
   void initState() {
     super.initState();
+    UsageStats.instance.count('opposites.open');
     _armHint();
     _introduce();
   }

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../audio/letters_voice.dart';
 import '../../audio/letters_voice_player.dart';
 import '../../domain/letters/letters.dart';
+import '../../platform/usage_stats.dart';
 
 const _paper = Color(0xFFFFF8F0);
 const _buttonColor = Color(0xFFFFF0E1);
@@ -91,6 +92,7 @@ class _LettersScreenState extends State<LettersScreen> {
   @override
   void initState() {
     super.initState();
+    UsageStats.instance.count('letters.open');
     _showLetter(0);
   }
 
