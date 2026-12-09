@@ -503,8 +503,13 @@ class _CupStageState extends State<_CupStage> with TickerProviderStateMixin {
   /// Ice cubes it takes to make the tea cold.
   static const _cold = 3;
 
-  /// Where each cube settles in the cup, on the 240 board.
-  static const _spots = [Offset(98, 112), Offset(138, 110), Offset(118, 100)];
+  /// The cup pictures (hot and cold, one canvas) and where the steam rises.
+  static const _cup = Rect.fromLTRB(10, 90, 230, 232);
+  static const _steamRect = Rect.fromLTRB(84, 6, 150, 96);
+  static const _cube = 24.0;
+
+  /// Where each cube settles on the tea, as in the cold picture.
+  static const _spots = [Offset(87, 126), Offset(119, 136), Offset(138, 120)];
 
   late final AnimationController _steam = AnimationController(vsync: this, duration: const Duration(seconds: 3))
     ..repeat();
@@ -552,21 +557,36 @@ class _CupStageState extends State<_CupStage> with TickerProviderStateMixin {
             // How hot it looks: full steam with no ice, none once it is cold,
             // and back as the ice melts.
             final heat = _cubes == _cold ? melt : 1 - cubes / _cold;
-            return CustomPaint(
-              painter: CupPainter(
-                steam: _steam.value,
-                heat: heat,
-                frost: _cubes == _cold ? 1 - melt : 0,
-                cubes: [
-                  for (var i = 0; i < _cubes; i++) (_spots[i], 1 - melt),
-                  if (_drop.value > 0)
-                    (
-                      Offset(_spots[_cubes].dx, -20 + (_spots[_cubes].dy + 20) * Curves.easeIn.transform(_drop.value)),
-                      1.0,
-                    ),
-                ],
-              ),
-            );
+            final frost = _cubes == _cold ? 1 - melt : 0.0;
+            final wave = _steam.value * math.pi * 2;
+            Widget cube(Offset at, double size) => Positioned(
+                  left: at.dx - _cube * size / 2,
+                  top: at.dy - _cube * size / 2,
+                  width: _cube * size,
+                  height: _cube * size,
+                  child: OppositeArt.image('ice_cube', alignment: Alignment.center),
+                );
+            return Stack(children: [
+              _at(_cup, OppositeArt.image('cup_hot')),
+              _at(_cup, Opacity(opacity: frost, child: OppositeArt.image('cup_cold'))),
+              // Cubes floating in the tea, until the cold picture shows its own.
+              if (_cubes < _cold)
+                for (var i = 0; i < _cubes; i++) cube(_spots[i], 1),
+              if (_drop.value > 0)
+                cube(
+                  Offset(_spots[_cubes].dx, -20 + (_spots[_cubes].dy + 20) * Curves.easeIn.transform(_drop.value)),
+                  1,
+                ),
+              // Steam drifting up and swaying, thinner with every cube.
+              if (heat > .01)
+                Positioned.fromRect(
+                  rect: _steamRect.shift(Offset(4 * math.sin(wave), -6 * _steam.value)),
+                  child: Opacity(
+                    opacity: (heat * (.75 + .25 * math.sin(wave))).clamp(0.0, 1.0),
+                    child: OppositeArt.image('steam'),
+                  ),
+                ),
+            ]);
           },
         ),
       ),

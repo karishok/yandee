@@ -48,6 +48,7 @@ SERIES = {
     "tree": ["tree_1", "tree_2", "tree_3", "tree_4", "tree_5"],
     "balloon": ["balloon_1", "balloon_2", "balloon_3", "balloon_white", "balloon_pop"],
     "kennel": ["puppy_walk", "puppy_peek", "kennel_puppy_out", "puppy_jump"],
+    "cup": ["cup_hot", "cup_cold"],
 }
 # Frames with the puppy beside the kennel: a point inside the puppy, and the
 # names of the empty-kennel and puppy pictures cut from them.
