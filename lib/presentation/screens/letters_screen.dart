@@ -29,7 +29,8 @@ const _slots = [Offset(.22, .2), Offset(.78, .2), Offset(.22, .78), Offset(.78, 
 /// while with all pictures out the next letter comes by itself.
 ///
 /// Find: three letters, and the voice asks «Где м-м-м?». A wrong letter
-/// just sings its own sound and the question comes again — no "wrong". The
+/// gives a little shake and «Попробуй ещё раз», then the question again; it
+/// doesn't say its own sound, which would only muddle the asked one. The
 /// right one brings out a picture, and the next question comes by itself.
 class LettersScreen extends StatefulWidget {
   const LettersScreen({super.key, this.voiceFactory, this.random});
@@ -265,10 +266,11 @@ class _LettersScreenState extends State<LettersScreen> {
     final gen = _gen;
     _idle?.cancel();
     if (letterIndex != _target) {
-      // Not that one: it simply sings its own sound, then the question again.
+      // Not that one: «Попробуй ещё раз» (Karina: saying the wrong letter only
+      // muddles the asked one), then the question again.
       _busy = true;
       setState(() => _wiggle[letterIndex] = (_wiggle[letterIndex] ?? 0) + 1);
-      await Future.any([_voice.sayLetter(letters[letterIndex]), Future<void>.delayed(singTime)]);
+      await _voice.sayTryAgain();
       if (!mounted || gen != _gen) return;
       _later(const Duration(milliseconds: 250), () {
         _busy = false;

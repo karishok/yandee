@@ -57,7 +57,7 @@ void main() {
     expect(voice.said.first, 'letter:Б');
   });
 
-  testWidgets('Find: asks «Где» once, a wrong letter sings itself, the right one brings a picture', (tester) async {
+  testWidgets('Find: asks «Где» once, a wrong letter says «Попробуй ещё раз», not itself; the right one brings a picture', (tester) async {
     final voice = await pumpGame(tester);
     await tester.tap(find.text('Найти'));
     await tester.pump(const Duration(seconds: 2));
@@ -74,7 +74,7 @@ void main() {
     voice.said.clear();
     await tester.tap(find.byWidget(wrong.widget));
     await tester.pump(const Duration(seconds: 2));
-    expect(voice.said, ['letter:${charOf(wrong)}', 'letter:$asked']);
+    expect(voice.said, ['try_again', 'letter:$asked']);
 
     voice.said.clear();
     await tester.tap(find.byWidget(right.widget));

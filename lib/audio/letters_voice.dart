@@ -18,6 +18,10 @@ abstract class LettersVoice {
   /// «Где» — before the first question of the Find mode.
   Future<void> sayWhere();
 
+  /// «Попробуй ещё раз» — after a wrong letter in the Find mode, the same
+  /// recording the scenes' Find mode uses.
+  Future<void> sayTryAgain();
+
   /// Silences whatever is being said.
   void stop();
 
