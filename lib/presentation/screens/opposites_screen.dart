@@ -6,26 +6,31 @@ import 'package:flutter/material.dart';
 import '../../audio/opposites_voice.dart';
 import '../../audio/opposites_voice_player.dart';
 import '../../domain/opposites/opposites.dart';
-import '../opposites/opposite_art.dart';
+import '../opposites/opposite_stages.dart';
 
 const _paper = Color(0xFFFFF8F0);
 const _buttonColor = Color(0xFFFFF0E1);
 const _ink = Color(0xFF2B211A);
+const _muted = Color(0xFFB9A592);
 const _shadow = Color(0x24543410);
 
-/// The two card colours of each pair, in turn.
-const _cardColors = [
-  (Color(0xFFFFF0C2), Color(0xFFDCEFFB)),
-  (Color(0xFFE6F4D8), Color(0xFFFBE1EA)),
-  (Color(0xFFEDE3F7), Color(0xFFFFE6CD)),
+/// The stage colour of each pair, in turn.
+const _stageColors = [
+  Color(0xFFFFF0C2),
+  Color(0xFFDCEFFB),
+  Color(0xFFE6F4D8),
+  Color(0xFFFBE1EA),
+  Color(0xFFEDE3F7),
+  Color(0xFFFFE6CD),
 ];
 
-/// The "Противоположности" game: two pictures that differ in one quality —
-/// a big ball and a small one. A tap on a picture says its word and makes
-/// it move the way the word means; the round arrow brings the next pair.
+/// The "Противоположности" game: one thing at a time that the child
+/// changes with their taps from one end of a pair to the other — a balloon
+/// blown up until it is big, a train that grows long wagon by wagon, a cat
+/// that wakes up — and the voice names each end as it is reached.
 ///
-/// Nothing is asked of the child and nothing is wrong: like a board book,
-/// it is there to be tapped, and the words come with the taps.
+/// Nothing is asked of the child and nothing is wrong. The round arrow
+/// brings the next pair; it pulses once both words have been heard.
 class OppositesScreen extends StatefulWidget {
   const OppositesScreen({super.key, this.voiceFactory, this.gameFactory});
 
@@ -40,25 +45,34 @@ class OppositesScreen extends StatefulWidget {
 }
 
 class _OppositesScreenState extends State<OppositesScreen> {
-  /// How long a pair waits untouched before a picture hops to invite a tap.
+  /// How long a pair waits untouched before the stage wiggles to invite a tap.
   static const hintDelay = Duration(seconds: 6);
+
+  /// How long after a pair comes in the voice names its starting state.
+  static const introDelay = Duration(milliseconds: 700);
 
   late final OppositesVoice _voice = widget.voiceFactory?.call() ?? OppositesVoicePlayer();
   late final OppositesGame _game = widget.gameFactory?.call() ?? OppositesGame();
+  late final StageHooks _hooks = StageHooks(voice: _voice, onWord: _onWord);
 
-  /// Bumped on each tap of a side, to start its movement again.
-  final List<int> _runs = [0, 0];
+  /// The words of this pair heard so far, and the last one.
+  final Set<String> _heard = {};
+  String? _lastWord;
+  int _hints = 0;
   Timer? _hint;
+  Timer? _intro;
 
   @override
   void initState() {
     super.initState();
     _armHint();
+    _introduce();
   }
 
   @override
   void dispose() {
     _hint?.cancel();
+    _intro?.cancel();
     _voice.dispose();
     super.dispose();
   }
@@ -66,29 +80,43 @@ class _OppositesScreenState extends State<OppositesScreen> {
   void _armHint() {
     _hint?.cancel();
     _hint = Timer(hintDelay, () {
-      if (!mounted || _game.heard.isNotEmpty) return;
-      setState(() => _runs[0]++);
+      if (!mounted) return;
+      setState(() => _hints++);
+      _armHint();
     });
   }
 
-  void _tap(int side) {
-    _hint?.cancel();
-    final line = _game.tap(side);
-    setState(() => _runs[side]++);
-    unawaited(_voice.say(line));
+  /// Names where the thing starts, once the pair is on the screen.
+  void _introduce() {
+    _intro?.cancel();
+    final pair = _game.pair;
+    if (!pair.startsAtFirst) return;
+    _intro = Timer(introDelay, () {
+      if (mounted && _heard.isEmpty) _hooks.say(pair.first.id);
+    });
+  }
+
+  void _onWord(String sideId) {
+    if (!mounted) return;
+    setState(() {
+      _heard.add(sideId);
+      _lastWord = sideId;
+    });
   }
 
   void _next() {
     _voice.stop();
-    _voice.playPop();
+    _voice.play(OppositeSound.pop);
     setState(() {
       _game.next();
-      _runs
-        ..[0] = 0
-        ..[1] = 0;
+      _heard.clear();
+      _lastWord = null;
     });
     _armHint();
+    _introduce();
   }
+
+  bool get _pairHeard => _game.pair.sides.every((side) => _heard.contains(side.id));
 
   @override
   Widget build(BuildContext context) {
@@ -106,17 +134,21 @@ class _OppositesScreenState extends State<OppositesScreen> {
                 _buildBar(),
                 const SizedBox(height: 12),
                 Expanded(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 350),
-                    transitionBuilder: (child, animation) => FadeTransition(
-                      opacity: animation,
-                      child: ScaleTransition(scale: Tween(begin: .92, end: 1.0).animate(animation), child: child),
+                  child: Listener(
+                    // Any touch on the stage puts off the hint.
+                    onPointerDown: (_) => _armHint(),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 350),
+                      transitionBuilder: (child, animation) => FadeTransition(
+                        opacity: animation,
+                        child: ScaleTransition(scale: Tween(begin: .92, end: 1.0).animate(animation), child: child),
+                      ),
+                      child: _buildStage(),
                     ),
-                    child: _buildPair(),
                   ),
                 ),
                 const SizedBox(height: 12),
-                _NextButton(ready: _game.pairHeard, onPressed: _next),
+                _NextButton(ready: _pairHeard, onPressed: _next),
               ],
             ),
           ),
@@ -165,166 +197,75 @@ class _OppositesScreenState extends State<OppositesScreen> {
     );
   }
 
-  Widget _buildPair() {
+  Widget _buildStage() {
     final pair = _game.pair;
-    final colors = _cardColors[_game.index % _cardColors.length];
-    return LayoutBuilder(
+    return Container(
       key: ValueKey('opposites_pair_${pair.id}'),
-      builder: (context, constraints) {
-        // Stacked on a tall screen, side by side on a wide one.
-        final wide = constraints.maxWidth > constraints.maxHeight;
-        final cards = [
-          for (final (i, side) in pair.sides.indexed)
-            Expanded(
-              child: _SideCard(
-                key: ValueKey('opposites_side_${side.id}'),
-                side: side,
-                color: i == 0 ? colors.$1 : colors.$2,
-                run: _runs[i],
-                onTap: () => _tap(i),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: _stageColors[_game.index % _stageColors.length],
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: const [BoxShadow(color: _shadow, blurRadius: 16, offset: Offset(0, 8))],
+      ),
+      child: Column(
+        children: [
+          Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 0), child: _buildWords(pair)),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey('hint_$_hints'),
+                tween: Tween(begin: _hints == 0 ? 1 : 0, end: 1),
+                duration: const Duration(milliseconds: 700),
+                builder: (context, t, child) => Transform.rotate(
+                  angle: .03 * math.sin(4 * math.pi * t) * (1 - t),
+                  child: child,
+                ),
+                child: oppositeStage(pair.id, _hooks),
               ),
             ),
-        ];
-        const gap = SizedBox(width: 14, height: 14);
-        return wide
-            ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [cards[0], gap, cards[1]])
-            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [cards[0], gap, cards[1]]);
-      },
+          ),
+        ],
+      ),
     );
   }
-}
 
-/// One picture on its card, with its word written above it for the parent.
-class _SideCard extends StatelessWidget {
-  const _SideCard({super.key, required this.side, required this.color, required this.run, required this.onTap});
+  /// Both words of the pair, for the parent; the one just said stands out.
+  Widget _buildWords(OppositePair pair) {
+    Widget word(OppositeSide side) {
+      final lit = side.id == _lastWord;
+      return AnimatedDefaultTextStyle(
+        duration: const Duration(milliseconds: 250),
+        style: TextStyle(
+          fontSize: lit ? 30 : 22,
+          fontWeight: FontWeight.w700,
+          color: lit ? _ink : _muted,
+        ),
+        child: Text(side.word, key: ValueKey('opposites_word_${side.id}')),
+      );
+    }
 
-  final OppositeSide side;
-  final Color color;
-  final int run;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: side.word,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: const [BoxShadow(color: _shadow, blurRadius: 16, offset: Offset(0, 8))],
-          ),
-          child: LayoutBuilder(builder: (context, constraints) {
-            final fontSize = (constraints.maxHeight * .085).clamp(18.0, 34.0);
-            return Stack(
-              children: [
-                Positioned(
-                  left: 20,
-                  top: 14,
-                  child: Text(
-                    side.word,
-                    style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w700, color: _ink),
-                  ),
-                ),
-                Positioned.fill(
-                  top: fontSize * 1.6 + 14,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                    child: Center(
-                      child: _Moving(motion: side.motion, run: run, child: OppositeArt(side.id)),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          }),
+    return SizedBox(
+      height: 44,
+      child: FittedBox(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            word(pair.first),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12),
+              child: Text('—', style: TextStyle(fontSize: 22, color: _muted)),
+            ),
+            word(pair.second),
+          ],
         ),
       ),
     );
   }
 }
 
-/// Plays [motion] on [child] once each time [run] changes.
-class _Moving extends StatelessWidget {
-  const _Moving({required this.motion, required this.run, required this.child});
-
-  final OppositeMotion motion;
-  final int run;
-  final Widget child;
-
-  static Duration _duration(OppositeMotion motion) => Duration(
-          milliseconds: switch (motion) {
-        OppositeMotion.hop => 600,
-        OppositeMotion.heavyHop => 900,
-        OppositeMotion.float => 2200,
-        OppositeMotion.shudder => 650,
-        OppositeMotion.dash => 1300,
-        OppositeMotion.creep => 2600,
-        OppositeMotion.sway => 1000,
-      });
-
-  @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      key: ValueKey(run),
-      tween: Tween(begin: run == 0 ? 1 : 0, end: 1),
-      duration: _duration(motion),
-      builder: (context, t, child) => _transform(t, child!),
-      child: child,
-    );
-  }
-
-  Widget _transform(double t, Widget child) {
-    final arc = math.sin(math.pi * t);
-    switch (motion) {
-      case OppositeMotion.hop:
-        final land = t > .8 ? math.sin(math.pi * (t - .8) / .2) : 0.0;
-        return FractionalTranslation(
-          translation: Offset(0, -.22 * (t < .8 ? math.sin(math.pi * t / .8) : 0)),
-          child: Transform.scale(scaleY: 1 - .08 * land, scaleX: 1 + .05 * land, alignment: Alignment.bottomCenter, child: child),
-        );
-      case OppositeMotion.heavyHop:
-        final up = t < .7 ? math.sin(math.pi * t / .7) : 0.0;
-        final land = t > .7 ? math.sin(math.pi * (t - .7) / .3) : 0.0;
-        return FractionalTranslation(
-          translation: Offset(0, -.08 * up),
-          child: Transform.scale(scaleY: 1 - .1 * land, scaleX: 1 + .07 * land, alignment: Alignment.bottomCenter, child: child),
-        );
-      case OppositeMotion.float:
-        return FractionalTranslation(
-          translation: Offset(.05 * math.sin(4 * math.pi * t) * arc, -.4 * arc),
-          child: child,
-        );
-      case OppositeMotion.shudder:
-        return FractionalTranslation(translation: Offset(.025 * math.sin(12 * math.pi * t) * (1 - t), 0), child: child);
-      case OppositeMotion.dash:
-        // Off to the right, then back in from the left.
-        final double x;
-        if (t < .45) {
-          x = 1.4 * math.pow(t / .45, 2);
-        } else {
-          final back = (t - .45) / .55;
-          x = -1.4 * math.pow(1 - back, 2);
-        }
-        return FractionalTranslation(translation: Offset(t >= 1 ? 0 : x, 0), child: child);
-      case OppositeMotion.creep:
-        return FractionalTranslation(translation: Offset(.1 * arc, 0), child: child);
-      case OppositeMotion.sway:
-        return Transform.rotate(
-          angle: .12 * math.sin(2 * math.pi * t) * (1 - t),
-          alignment: Alignment.bottomCenter,
-          child: child,
-        );
-    }
-  }
-}
-
-/// The way to the next pair. It always works; once both pictures have
-/// been heard it grows and pulses, to say "now this".
+/// The way to the next pair. It always works; once both words have been
+/// heard it turns yellow and pulses, to say "now this".
 class _NextButton extends StatelessWidget {
   const _NextButton({required this.ready, required this.onPressed});
 

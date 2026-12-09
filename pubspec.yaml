@@ -38,8 +38,12 @@ flutter:
     # "Монстрики" pictures, made by tool/prepare_monster_art.py.
     - assets/monsters/
     - assets/audio/shapes/
+    # "Противоположности" pictures, made by tool/prepare_opposites_art.py.
+    - assets/opposites/
     # "Противоположности": the stand-in computer voice, until recorded.
     - assets/audio/opposites_tts/
+    # "Противоположности": Karina's recorded voice; a clip here wins over the stand-in.
+    - assets/audio/opposites/
     # "Счёт": the stand-in computer voice, until recorded.
     - assets/audio/counting_tts/
     # "Цифры": Karina's recorded voice; a clip here wins over the stand-in.

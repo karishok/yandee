@@ -5,7 +5,7 @@ import 'package:yandee/domain/voice/voice_line.dart';
 class FakeOppositesVoice implements OppositesVoice {
   /// The text of every line said, in order.
   final List<String> said = [];
-  int pops = 0;
+  final List<OppositeSound> sounds = [];
   int stopCalls = 0;
   bool disposeCalled = false;
 
@@ -13,7 +13,7 @@ class FakeOppositesVoice implements OppositesVoice {
   Future<void> say(VoiceLine line) async => said.add(line.text);
 
   @override
-  void playPop() => pops++;
+  void play(OppositeSound sound) => sounds.add(sound);
 
   @override
   void stop() => stopCalls++;
