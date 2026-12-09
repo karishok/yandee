@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yandee/domain/shapes/shape_kind.dart';
@@ -28,16 +30,31 @@ void main() {
     }
   });
 
-  test('every picture has art for each of its slots', () {
+  test('every picture has a painting for each of its slots', () {
     for (final picture in shapePictures) {
-      expect(artOf(picture).slots, hasLength(picture.slots.length), reason: picture.id);
+      expect(artOf(picture).pieces, hasLength(picture.slots.length), reason: picture.id);
     }
   });
 
-  test('a piece on the mat is framed with room for its wooden edge', () {
+  test('every painting the game shows is in the assets', () {
+    final assets = <String>{
+      for (final picture in shapePictures) ...[
+        backgroundAssetOf(picture),
+        for (var i = 0; i < picture.slots.length; i++) pieceAssetOf(picture, i),
+        for (final extra in artOf(picture).extras) extra.asset,
+        if (artOf(picture).drop case final drop?) drop.asset,
+      ],
+      for (final kind in ShapeKind.values) kindIconAssetOf(kind),
+    };
+    for (final asset in assets) {
+      expect(File(asset).existsSync(), isTrue, reason: asset);
+    }
+  });
+
+  test('a piece on its own is framed by its slot', () {
     const slot = ShapeSlot(ShapeKind.square, CardBox(10, 20, 100, 100));
     final frame = pieceFrame(slot);
-    expect((frame.x, frame.y, frame.width, frame.height), (2.0, 12.0, 116.0, 122.0));
+    expect((frame.x, frame.y, frame.width, frame.height), (10.0, 20.0, 100.0, 100.0));
   });
 
   test('colours mix', () {
@@ -47,14 +64,11 @@ void main() {
 
   testWidgets('every layer of every picture is SVG flutter_svg can draw', (tester) async {
     for (final picture in shapePictures) {
-      await _parses(tester, backgroundSvg(picture), '${picture.id} background');
-      final backdrop = backdropSvg(picture);
-      if (backdrop.isNotEmpty) await _parses(tester, backdrop, '${picture.id} backdrop');
+      final string = stringSvg(picture);
+      if (string.isNotEmpty) await _parses(tester, string, '${picture.id} string');
       for (var i = 0; i < picture.slots.length; i++) {
-        await _parses(tester, slotLayerSvg(picture, i, filled: false), '${picture.id} outline $i');
-        await _parses(tester, slotLayerSvg(picture, i, filled: false, highlighted: true), '${picture.id} hint $i');
-        await _parses(tester, slotLayerSvg(picture, i, filled: true), '${picture.id} piece $i');
-        await _parses(tester, pieceSvg(picture, i), '${picture.id} mat piece $i');
+        await _parses(tester, slotOutlineSvg(picture, i), '${picture.id} outline $i');
+        await _parses(tester, slotOutlineSvg(picture, i, highlighted: true), '${picture.id} hint $i');
       }
     }
     for (final kind in ShapeKind.values) {

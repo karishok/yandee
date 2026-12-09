@@ -38,7 +38,11 @@ flutter:
     # "Монстрики" pictures, made by tool/prepare_monster_art.py.
     - assets/monsters/
     - assets/audio/shapes/
+    # «Фигуры» paintings, made by tool/prepare_shapes_art.py.
     - assets/shapes/backgrounds/
+    - assets/shapes/pieces/
+    - assets/shapes/extras/
+    - assets/shapes/icons/
     - assets/demo_content/home/
     - assets/demo_content/kitchen/
     - assets/demo_content/farm/
