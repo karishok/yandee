@@ -47,6 +47,8 @@ flutter:
     # "Буквы": pictures, and the stand-in voice until recorded.
     - assets/letters/
     - assets/audio/letters_tts/
+    # "Буквы": Karina's recorded voice; a clip here wins over the stand-in.
+    - assets/audio/letters/
     - assets/shapes/backgrounds/
     - assets/demo_content/home/
     - assets/demo_content/kitchen/
