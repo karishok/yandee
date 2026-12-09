@@ -106,7 +106,7 @@ void main() {
 
   testWidgets('day turns to night and back', (tester) async {
     final voice = await pumpGame(tester, startAt: 'time');
-    await tapStage(tester, 'time', times: 2, wait: const Duration(seconds: 1));
+    await tapStage(tester, 'time', times: 2, wait: const Duration(seconds: 3));
     expect(voice.said, ['День!', 'Ночь!', 'День!']);
   });
 
@@ -129,7 +129,7 @@ void main() {
     Finder pulse() => find.ancestor(
         of: find.byKey(const ValueKey('opposites_next_button')), matching: find.byType(ScaleTransition));
     expect(pulse(), findsNothing);
-    await tapStage(tester, 'time', wait: const Duration(seconds: 1));
+    await tapStage(tester, 'time', wait: const Duration(seconds: 3));
     expect(pulse(), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('opposites_next_button')));
     await tester.pump(const Duration(seconds: 1));

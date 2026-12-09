@@ -8,9 +8,29 @@ import 'package:flutter/widgets.dart';
 abstract final class OppositeArt {
   /// Every picture file the game uses.
   static const assets = [
-    'train_engine', 'wagon_green', 'wagon_blue', 'wagon_pink', 'car', 'snail', 'tree', 'bush', 'apple',
-    'apple_bitten', 'basket_empty', 'basket_front', 'kennel', 'kennel_puppy', 'puppy', 'day', 'night',
-    'cat_asleep', 'cat_awake',
+    'train_engine',
+    'wagon_green',
+    'wagon_blue',
+    'wagon_pink',
+    'car',
+    'snail',
+    'tree',
+    'bush',
+    'apple',
+    'apple_bitten',
+    'basket_empty',
+    'basket_front',
+    'kennel',
+    'kennel_puppy',
+    'puppy',
+    'sky_day',
+    'sky_night',
+    'land_day',
+    'land_night',
+    'sun',
+    'moon',
+    'cat_asleep',
+    'cat_awake',
   ];
 
   static String asset(String name) => 'assets/opposites/$name.webp';
@@ -28,39 +48,60 @@ abstract final class OppositeArt {
 /// A toy balloon on its string, standing on the string's end at the
 /// bottom centre — drawn in code until there is a painted one.
 class BalloonPainter extends CustomPainter {
-  const BalloonPainter(this.color);
+  const BalloonPainter(this.color, {this.inflate = 1, this.squash = 0});
 
   final Color color;
+
+  /// 0 is a limp scrap of rubber at the knot, 1 is blown up full.
+  final double inflate;
+
+  /// Above 0 the body is a little wider and shorter, below 0 the other way.
+  final double squash;
 
   static const _ink = Color(0xFF5A3E2B);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
+    // Drawn on a 240 square: the knot stays put and the body grows up from it.
+    final k = size.width / 240;
+    canvas.scale(k);
+    const knot = Offset(120, 168);
+    final ink = Paint()
+      ..color = _ink
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
     final string = Path()
-      ..moveTo(w * .5, h * .72)
-      ..cubicTo(w * .42, h * .8, w * .58, h * .9, w * .5, h);
-    canvas.drawPath(string, Paint()..color = _ink..style = PaintingStyle.stroke..strokeWidth = w * .012);
+      ..moveTo(knot.dx, knot.dy + 5)
+      ..cubicTo(108, 190, 132, 212, 120, 238);
+    canvas.drawPath(string, ink..strokeWidth = 2);
+
+    final full = inflate.clamp(0.0, 1.05);
+    final h = (26 + 134 * full) * (1 - squash);
+    // A little balloon is long and thin; a full one is round.
+    final w = h * (.62 + .2 * full.clamp(0.0, 1.0)) * (1 + squash) / (1 - squash);
     final body = Path()
-      ..moveTo(w * .5, h * .72)
-      ..cubicTo(w * .1, h * .64, w * .1, 0, w * .5, 0)
-      ..cubicTo(w * .9, 0, w * .9, h * .64, w * .5, h * .72)
+      ..moveTo(knot.dx, knot.dy)
+      ..cubicTo(knot.dx - w * .72, knot.dy - h * .12, knot.dx - w * .7, knot.dy - h, knot.dx, knot.dy - h)
+      ..cubicTo(knot.dx + w * .7, knot.dy - h, knot.dx + w * .72, knot.dy - h * .12, knot.dx, knot.dy)
       ..close();
     canvas.drawPath(body, Paint()..color = color);
-    canvas.drawPath(body, Paint()..color = _ink..style = PaintingStyle.stroke..strokeWidth = w * .02);
-    final knot = Path()
-      ..moveTo(w * .46, h * .75)
-      ..lineTo(w * .54, h * .75)
-      ..lineTo(w * .5, h * .71)
+    canvas.drawPath(body, ink..strokeWidth = 3);
+    final tie = Path()
+      ..moveTo(knot.dx - 6, knot.dy + 6)
+      ..lineTo(knot.dx + 6, knot.dy + 6)
+      ..lineTo(knot.dx, knot.dy - 1)
       ..close();
-    canvas.drawPath(knot, Paint()..color = color);
-    canvas.drawPath(knot, Paint()..color = _ink..style = PaintingStyle.stroke..strokeWidth = w * .012);
-    canvas.drawOval(Rect.fromCenter(center: Offset(w * .36, h * .2), width: w * .1, height: h * .14),
-        Paint()..color = const Color(0x77FFFFFF));
+    canvas.drawPath(tie, Paint()..color = color);
+    canvas.drawPath(tie, ink..strokeWidth = 2);
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(knot.dx - w * .24, knot.dy - h * .74), width: w * .16, height: h * .18),
+      Paint()..color = const Color(0x77FFFFFF),
+    );
   }
 
   @override
-  bool shouldRepaint(BalloonPainter oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(BalloonPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.inflate != inflate || oldDelegate.squash != squash;
 }
 
 /// The Zzz over a sleeping cat, floating up over and over: [t] runs 0→1

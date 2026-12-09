@@ -697,27 +697,92 @@ class _DayNightStage extends StatefulWidget {
   State<_DayNightStage> createState() => _DayNightStageState();
 }
 
-class _DayNightStageState extends State<_DayNightStage> {
+class _DayNightStageState extends State<_DayNightStage> with SingleTickerProviderStateMixin {
+  /// The picture is painted on an 800 px square; [_frame] holds it on the board.
+  static const _frame = Rect.fromLTRB(10, 10, 230, 230);
+  static const _scale = 220 / 800;
+
+  /// Where the sun and the moon hang when it is their time, in picture pixels.
+  static const _sunNoon = Offset(630, 140), _moonNoon = Offset(617, 122);
+
+  /// They rise from behind the hill on the left and set behind it on the right.
+  static const _rise = Offset(100, 820), _riseBend = Offset(170, 260);
+  static const _set = Offset(760, 820), _setBend = Offset(800, 240);
+
+  /// The sun's picture is 333×266 with its middle at (163, 140); the moon's is
+  /// 208×208.
+  static const _sunSize = Size(333, 266), _sunMiddle = Offset(163, 140);
+  static const _moonSize = Size(208, 208), _moonMiddle = Offset(104, 104);
+
+  late final AnimationController _turn = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600))
+    ..addStatusListener((status) {
+      if (status == AnimationStatus.completed) widget.hooks.say(_day ? 'day' : 'night');
+    });
+
+  /// Where it is going (or has got to).
   bool _day = true;
 
-  void _tap() {
-    setState(() => _day = !_day);
-    widget.hooks.say(_day ? 'day' : 'night');
+  @override
+  void dispose() {
+    _turn.dispose();
+    super.dispose();
   }
+
+  void _tap() {
+    if (_turn.isAnimating) return;
+    setState(() => _day = !_day);
+    _turn.forward(from: 0);
+  }
+
+  static Offset _bezier(Offset a, Offset bend, Offset b, double t) =>
+      a * ((1 - t) * (1 - t)) + bend * (2 * t * (1 - t)) + b * (t * t);
+
+  /// Progress of the body setting, then of the body rising.
+  static double _setting(double t) => Curves.easeIn.transform((t / .55).clamp(0.0, 1.0));
+  static double _rising(double t) => Curves.easeOut.transform(((t - .45) / .55).clamp(0.0, 1.0));
+
+  Widget _body(String name, Size size, Offset middle, Offset at) => Positioned(
+        left: (at.dx - middle.dx) * _scale,
+        top: (at.dy - middle.dy) * _scale,
+        width: size.width * _scale,
+        height: size.height * _scale,
+        child: OppositeArt.image(name, alignment: Alignment.center),
+      );
 
   @override
   Widget build(BuildContext context) {
     return _Board(onTap: _tap, children: [
       _at(
-        const Rect.fromLTRB(10, 10, 230, 230),
+        _frame,
         ClipRRect(
           borderRadius: BorderRadius.circular(22),
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 900),
-            child: KeyedSubtree(
-              key: ValueKey(_day),
-              child: SizedBox.expand(child: Image.asset(OppositeArt.asset(_day ? 'day' : 'night'), fit: BoxFit.cover)),
-            ),
+          child: AnimatedBuilder(
+            animation: _turn,
+            builder: (context, _) {
+              final t = _turn.isAnimating ? _turn.value : 1.0;
+              // How dark it is: 0 by day, 1 at night.
+              final dusk = Curves.easeInOut.transform(((t - .25) / .5).clamp(0.0, 1.0));
+              final dark = _day ? 1 - dusk : dusk;
+              final going = _bezier(_day ? _moonNoon : _sunNoon, _setBend, _set, _setting(t));
+              final coming = _bezier(_rise, _riseBend, _day ? _sunNoon : _moonNoon, _rising(t));
+              final sunAt = _day ? coming : going, moonAt = _day ? going : coming;
+              return Stack(clipBehavior: Clip.hardEdge, children: [
+                Positioned.fill(child: Image.asset(OppositeArt.asset('sky_day'), fit: BoxFit.cover)),
+                Positioned.fill(
+                  child: Opacity(opacity: dark, child: Image.asset(OppositeArt.asset('sky_night'), fit: BoxFit.cover)),
+                ),
+                // The day's cloud melts into the night.
+                Positioned.fill(
+                  child: Opacity(opacity: 1 - dark, child: Image.asset(OppositeArt.asset('cloud'), fit: BoxFit.cover)),
+                ),
+                _body('sun', _sunSize, _sunMiddle, sunAt),
+                _body('moon', _moonSize, _moonMiddle, moonAt),
+                Positioned.fill(child: Image.asset(OppositeArt.asset('land_day'), fit: BoxFit.cover)),
+                Positioned.fill(
+                  child: Opacity(opacity: dark, child: Image.asset(OppositeArt.asset('land_night'), fit: BoxFit.cover)),
+                ),
+              ]);
+            },
           ),
         ),
       ),
@@ -736,8 +801,13 @@ class _BalloonStage extends StatefulWidget {
   State<_BalloonStage> createState() => _BalloonStageState();
 }
 
-class _BalloonStageState extends State<_BalloonStage> with SingleTickerProviderStateMixin {
-  static const _scales = [.32, .48, .64, .82, 1.0];
+class _BalloonStageState extends State<_BalloonStage> with TickerProviderStateMixin {
+  /// How blown up the balloon is after each tap.
+  static const _scales = [.18, .4, .6, .8, 1.0];
+
+  /// One puff of air: the balloon swells and wobbles as it settles.
+  late final AnimationController _puff = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
+  double _from = _scales.first;
   static const _colours = [Color(0xFFE2553F), Color(0xFF3F8FD8), Color(0xFFF6C447), Color(0xFF5DAA4F)];
 
   late final AnimationController _burst = AnimationController(vsync: this, duration: const Duration(milliseconds: 450));
@@ -747,6 +817,7 @@ class _BalloonStageState extends State<_BalloonStage> with SingleTickerProviderS
   @override
   void dispose() {
     _burst.dispose();
+    _puff.dispose();
     super.dispose();
   }
 
@@ -768,28 +839,39 @@ class _BalloonStageState extends State<_BalloonStage> with SingleTickerProviderS
         _size = 0;
         _balloon++;
       });
+      _from = 0;
+      _puff.forward(from: 0);
       widget.hooks.say('small');
       return;
     }
+    _from = _inflation;
     setState(() => _size++);
+    _puff.forward(from: 0);
     if (_size == _scales.length - 1) widget.hooks.say('big');
   }
 
   Color _burstColour = _colours.first;
 
+  double get _inflation {
+    if (_size < 0) return 0;
+    final to = _scales[_size];
+    if (!_puff.isAnimating) return to;
+    return _from + (to - _from) * Curves.easeOutBack.transform(_puff.value);
+  }
+
   @override
   Widget build(BuildContext context) {
     return _Board(onTap: _tap, children: [
       if (_size >= 0)
-        _at(
-          const Rect.fromLTRB(40, 0, 200, 232),
-          AnimatedScale(
-            key: ValueKey('balloon_$_balloon'),
-            scale: _scales[_size],
-            alignment: Alignment.bottomCenter,
-            duration: const Duration(milliseconds: 400),
-            curve: Curves.easeOutBack,
-            child: CustomPaint(painter: BalloonPainter(_colour)),
+        Positioned.fill(
+          child: AnimatedBuilder(
+            animation: _puff,
+            builder: (context, _) {
+              final t = _puff.value;
+              // A wobble that dies away: wider and shorter, then the other way.
+              final squash = math.sin(t * math.pi * 3) * (1 - t) * .08;
+              return CustomPaint(painter: BalloonPainter(_colour, inflate: _inflation, squash: squash));
+            },
           ),
         ),
       Positioned.fill(
