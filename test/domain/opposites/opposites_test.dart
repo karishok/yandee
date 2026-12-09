@@ -39,5 +39,5 @@ void main() {
     for (final clip in OppositePhrases.allClips) {
       expect(File('assets/audio/opposites_tts/${clip.id}.m4a').existsSync(), isTrue, reason: clip.id);
     }
-  }, skip: 'the meow is recorded on the Mac');
+  });
 }
