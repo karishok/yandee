@@ -12,6 +12,7 @@ import '../../domain/shapes/shape_kind.dart';
 import '../../domain/shapes/shape_phrases.dart';
 import '../../domain/shapes/shape_picture.dart';
 import '../../domain/shapes/shapes_game.dart';
+import '../../platform/usage_stats.dart';
 import '../shapes/shape_art.dart';
 import '../shapes/shape_picture_view.dart';
 
@@ -23,7 +24,7 @@ const _ink = Color(0xFF2B211A);
 const _shadow = Color(0x24543410);
 
 /// The "Фигурки" game: a picture card made of dashed places, a mat with one
-/// wooden piece on it, and the child drags the piece to its place.
+/// painted piece on it, and the child drags the piece to its place.
 ///
 /// The rules live in [ShapesGame]; this screen turns drags and taps into
 /// its calls and plays out each result as flight, sound and speech, the way
@@ -71,8 +72,7 @@ class _Layout {
   Rect onCard(CardBox box) =>
       Rect.fromLTWH(card.left + box.x * scale, card.top + box.y * scale, box.width * scale, box.height * scale);
 
-  ({double x, double y}) toCard(Offset point) =>
-      (x: (point.dx - card.left) / scale, y: (point.dy - card.top) / scale);
+  ({double x, double y}) toCard(Offset point) => (x: (point.dx - card.left) / scale, y: (point.dy - card.top) / scale);
 
   /// The piece for [slot] lying on the mat, as big as the mat allows.
   Rect pieceOnMat(ShapeSlot slot) {
@@ -101,8 +101,7 @@ class _ShapesScreenState extends State<ShapesScreen> with TickerProviderStateMix
 
   late final ShapesVoice _voice = widget.voiceFactory?.call() ?? ShapesVoicePlayer();
   late final AnimationController _flight = AnimationController(vsync: this);
-  late final AnimationController _shake =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 380));
+  late final AnimationController _shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 380));
   late ShapesGame _game;
   final ValueNotifier<Rect?> _floating = ValueNotifier(null);
   final Set<Timer> _timers = {};
@@ -134,6 +133,7 @@ class _ShapesScreenState extends State<ShapesScreen> with TickerProviderStateMix
       if (mounted) setState(() => _bundled = value);
     });
     _game = widget.gameFactory?.call() ?? ShapesGame();
+    UsageStats.instance.count('shapes.open');
     final session = _session;
     _pause(400).then((_) {
       if (_stale(session)) return;
@@ -326,6 +326,7 @@ class _ShapesScreenState extends State<ShapesScreen> with TickerProviderStateMix
   }
 
   Future<void> _celebrate(DropResult result, int session) async {
+    UsageStats.instance.count('shapes.done.${UsageStatsPolicy.part(_game.picture.id)}');
     await _pause(350);
     if (_stale(session)) return;
     setState(() => _alive = true);
@@ -338,7 +339,12 @@ class _ShapesScreenState extends State<ShapesScreen> with TickerProviderStateMix
       _voice.playSfx(ShapesSfx.allDone);
       final win = _voice.say(ShapePhrases.winLine);
       await Future.wait([_pause(3200), _heardOut(win)]);
-      if (_stale(session)) return;
+      if (_stale(session) || !mounted) return;
+      // All pictures are built: the game ends here instead of going round
+      // again, back to where the child came from.
+      final navigator = Navigator.of(context);
+      if (navigator.canPop()) navigator.pop();
+      return;
     }
     _game.nextPicture();
     setState(() {
@@ -405,7 +411,7 @@ class _ShapesScreenState extends State<ShapesScreen> with TickerProviderStateMix
                         child: Opacity(
                           opacity: floating == null ? 1 : 0,
                           child: _MatPiece(
-                            svg: pieceSvg(picture, pieceSlot),
+                            asset: pieceAssetOf(picture, pieceSlot),
                             popRun: _pieceRun,
                             wiggleRun: _wiggleRun,
                           ),
@@ -428,7 +434,7 @@ class _ShapesScreenState extends State<ShapesScreen> with TickerProviderStateMix
                                         Offset(math.sin(_shake.value * 4 * math.pi) * .08 * (1 - _shake.value), 0),
                                     child: child,
                                   ),
-                                  child: SvgPicture.string(pieceSvg(picture, pieceSlot)),
+                                  child: Image.asset(pieceAssetOf(picture, pieceSlot), fit: BoxFit.fill),
                                 ),
                               ),
                             ),
@@ -467,7 +473,9 @@ class _ShapesScreenState extends State<ShapesScreen> with TickerProviderStateMix
                     key: ValueKey('shapes_kind_${kind.name}'),
                     scale: kind == _justMet ? 1.35 : 1,
                     duration: const Duration(milliseconds: 300),
-                    child: SvgPicture.string(kindIconSvg(kind, met: met.contains(kind)), width: 26, height: 26),
+                    child: met.contains(kind)
+                        ? Image.asset(kindIconAssetOf(kind), width: 26, height: 26, fit: BoxFit.contain)
+                        : SvgPicture.string(kindIconSvg(kind, met: false), width: 26, height: 26),
                   ),
               ],
             ),
@@ -507,9 +515,9 @@ class _Mat extends StatelessWidget {
 /// The piece on the mat: it pops in when new ([popRun] changes) and
 /// wiggles when tapped ([wiggleRun] changes).
 class _MatPiece extends StatelessWidget {
-  const _MatPiece({required this.svg, required this.popRun, required this.wiggleRun});
+  const _MatPiece({required this.asset, required this.popRun, required this.wiggleRun});
 
-  final String svg;
+  final String asset;
   final int popRun;
   final int wiggleRun;
 
@@ -525,9 +533,8 @@ class _MatPiece extends StatelessWidget {
         key: ValueKey('wiggle_$wiggleRun'),
         tween: Tween(begin: wiggleRun == 0 ? 1 : 0, end: 1),
         duration: const Duration(milliseconds: 500),
-        builder: (context, t, child) =>
-            Transform.rotate(angle: math.sin(t * 2 * math.pi) * .17, child: child),
-        child: SvgPicture.string(svg),
+        builder: (context, t, child) => Transform.rotate(angle: math.sin(t * 2 * math.pi) * .17, child: child),
+        child: Image.asset(asset, fit: BoxFit.fill),
       ),
     );
   }
@@ -573,11 +580,17 @@ class _Confetti extends StatefulWidget {
 
 class _ConfettiState extends State<_Confetti> with SingleTickerProviderStateMixin {
   static const _colors = [
-    ToyColors.red, ToyColors.blue, ToyColors.yellow, ToyColors.green,
-    ToyColors.orange, ToyColors.purple, ToyColors.pink, ToyColors.lightBlue,
+    ToyColors.red,
+    ToyColors.blue,
+    ToyColors.yellow,
+    ToyColors.green,
+    ToyColors.orange,
+    ToyColors.purple,
+    ToyColors.pink,
+    ToyColors.lightBlue,
   ];
-  late final AnimationController _fall =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 2800))..forward();
+  late final AnimationController _fall = AnimationController(vsync: this, duration: const Duration(milliseconds: 2800))
+    ..forward();
   final _pieces = [
     for (var i = 0; i < 40; i++)
       (x: (i * 37 % 100) / 100, delay: (i * 13 % 10) / 25, spin: (i % 7 - 3) * 1.4, color: _colors[i % _colors.length]),

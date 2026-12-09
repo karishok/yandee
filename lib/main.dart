@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'data/content_repository.dart';
 import 'data/demo_content_seeder.dart';
 import 'platform/review_prompt.dart';
+import 'platform/usage_stats.dart';
 import 'platform/device_orientations.dart';
 import 'presentation/screens/home_screen.dart';
 import 'presentation/widgets/play_timer_scope.dart';
@@ -78,9 +79,29 @@ class _StartupScreen extends StatefulWidget {
 class _StartupScreenState extends State<_StartupScreen> {
   late final Future<void> _seeded = _seed();
 
+  // Writes the usage counters down when the app goes to the background,
+  // where the system may end it without warning.
+  late final AppLifecycleListener _lifecycle = AppLifecycleListener(
+    onHide: () => unawaited(UsageStats.instance.save().catchError((_) {})),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle;
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
   Future<void> _seed() async {
     // Counts the days the app is opened on, for when to ask for a rating.
     unawaited(ReviewPrompter.instance.recordPlayDay());
+    // Anonymous counters: loads them, sends the days that have ended.
+    unawaited(UsageStats.instance.start());
     final cacheRoot = await getApplicationDocumentsDirectory();
     await const DemoContentSeeder().seed(cacheRoot);
   }

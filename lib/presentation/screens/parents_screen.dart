@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../platform/external_links.dart';
 import '../../platform/review_prompt.dart';
+import '../../platform/usage_stats.dart';
 import '../widgets/max_width_body.dart';
 import '../widgets/play_timer_scope.dart';
 import 'about_screen.dart';
@@ -11,7 +12,15 @@ import 'guided_access_screen.dart';
 /// The parents menu, behind the parental gate: the play timer, locking the
 /// device into Yandee, writing to us, rating the app, and About.
 class ParentsScreen extends StatelessWidget {
-  const ParentsScreen({super.key, this.openLink, this.readVersion, this.readInstaller, this.platform, this.reviewPrompter});
+  const ParentsScreen({
+    super.key,
+    this.openLink,
+    this.readVersion,
+    this.readInstaller,
+    this.platform,
+    this.reviewPrompter,
+    this.usageStats,
+  });
 
   final LinkOpener? openLink;
   final AppVersionReader? readVersion;
@@ -27,6 +36,10 @@ class ParentsScreen extends StatelessWidget {
   /// sheet doesn't follow on leaving the menu. Defaults to
   /// [ReviewPrompter.instance].
   final ReviewPrompter? reviewPrompter;
+
+  /// The anonymous counters the switch turns on and off. Defaults to
+  /// [UsageStats.instance].
+  final UsageStats? usageStats;
 
   LinkOpener get _openLink => openLink ?? openExternalLink;
 
@@ -102,8 +115,33 @@ class ParentsScreen extends StatelessWidget {
                 MaterialPageRoute(builder: (_) => AboutScreen(openLink: openLink, readVersion: readVersion)),
               ),
             ),
+            _UsageStatsTile(stats: usageStats ?? UsageStats.instance),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// «Анонимная статистика»: on by default; off deletes what was counted.
+class _UsageStatsTile extends StatelessWidget {
+  const _UsageStatsTile({required this.stats});
+
+  final UsageStats stats;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: stats,
+      builder: (context, _) => SwitchListTile(
+        key: const ValueKey('parents_usage_stats_switch'),
+        secondary: const Icon(Icons.bar_chart),
+        title: const Text('Анонимная статистика'),
+        subtitle: const Text('Раз в день сообщает нам, какие игры открывали и что нажимали. '
+            'Только общие счётчики, без имени, устройства и данных о ребёнке'),
+        isThreeLine: true,
+        value: stats.enabled,
+        onChanged: stats.setEnabled,
       ),
     );
   }

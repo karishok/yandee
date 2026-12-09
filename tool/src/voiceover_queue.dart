@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'counting_parts.dart';
 import 'monsters_parts.dart';
 import 'scene_vocabulary.dart';
 import 'shapes_parts.dart';
@@ -87,17 +88,40 @@ final List<String> shapesFilters = [shapesFilter, for (final part in _shapesPart
 /// True if [filter] is about the "Фигурки" game at all.
 bool isShapesFilter(String? filter) => filter != null && shapesFilters.contains(filter);
 
+/// The filter value that selects every phrase of the "Счёт" game.
+const countingFilter = 'counting';
+
+final List<CountingPart> _countingParts = buildCountingParts();
+
+/// Every filter value that selects "Счёт" phrases: the whole set, then
+/// each part (`counting-1` …).
+final List<String> countingFilters = [countingFilter, for (final part in _countingParts) part.filter];
+
+/// True if [filter] is about the "Счёт" game at all.
+bool isCountingFilter(String? filter) => filter != null && countingFilters.contains(filter);
+
+bool _matchesCountingFilter(VoiceoverTask task, String filter) {
+  if (!task.outputPath.startsWith(countingVoiceoverDir)) return false;
+  if (filter == countingFilter) return true;
+  final part = _countingParts.firstWhere((part) => part.filter == filter);
+  return part.clips.any((clip) => task.outputPath == '$countingVoiceoverDir${clip.id}.wav');
+}
+
 /// True if [filter] selects the phrases of one of the games rather than a
 /// scene's words — they are levelled and split like sentences.
-bool isGamePhrasesFilter(String? filter) => isMonstersFilter(filter) || isShapesFilter(filter);
+bool isGamePhrasesFilter(String? filter) => isMonstersFilter(filter) || isShapesFilter(filter) || isCountingFilter(filter);
 
 /// The silence that separates two phrases in a recording of the game part
 /// [filter] selects (see [monstersPhraseGapMsFor]).
 double gamePhraseGapMsFor(String filter) {
   if (isMonstersFilter(filter)) return monstersPhraseGapMsFor(filter);
-  final clips = filter == shapesFilter
-      ? _shapesParts.expand((part) => part.clips)
-      : _shapesParts.firstWhere((part) => part.filter == filter).clips;
+  final clips = isCountingFilter(filter)
+      ? (filter == countingFilter
+          ? _countingParts.expand((part) => part.clips)
+          : _countingParts.firstWhere((part) => part.filter == filter).clips)
+      : filter == shapesFilter
+          ? _shapesParts.expand((part) => part.clips)
+          : _shapesParts.firstWhere((part) => part.filter == filter).clips;
   return clips.any((clip) => _hasInnerPause(clip.text)) ? monstersPhraseGapMs : monstersShortPhraseGapMs;
 }
 
@@ -121,6 +145,7 @@ bool taskMatchesFilter(VoiceoverTask task, String? sceneFilter) {
   if (sceneFilter == parentsFilter) return _isParentsTask(task);
   if (isMonstersFilter(sceneFilter)) return _matchesMonstersFilter(task, sceneFilter);
   if (isShapesFilter(sceneFilter)) return _matchesShapesFilter(task, sceneFilter);
+  if (isCountingFilter(sceneFilter)) return _matchesCountingFilter(task, sceneFilter);
   return task.outputPath.startsWith('assets/demo_content/$sceneFilter/');
 }
 

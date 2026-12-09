@@ -29,3 +29,6 @@ android/key.properties
 # tool/prepare_monster_art.py turns them into the WebP files in assets/.
 /tool/monsters_art/
 /tool/opposites_art/
+# The PNG originals of the «Фигуры» pictures (from ChatGPT);
+# tool/prepare_shapes_art.py turns them into the WebP files in assets/shapes/.
+/tool/shapes_art/

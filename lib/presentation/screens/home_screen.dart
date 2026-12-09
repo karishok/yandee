@@ -1,11 +1,15 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../data/content_repository.dart';
 import '../../domain/shapes/shape_picture.dart';
 import '../../platform/review_prompt.dart';
+import '../monsters/monster_art.dart';
 import '../monsters/monsters_thumbnail.dart';
 import '../opposites/opposite_art.dart';
 import '../shapes/shape_picture_view.dart';
+import 'counting_screen.dart';
 import 'monsters_screen.dart';
 import 'opposites_screen.dart';
 import 'parental_gate_screen.dart';
@@ -13,7 +17,7 @@ import 'parents_screen.dart';
 import 'scene_list_screen.dart';
 import 'shapes_screen.dart';
 
-/// The first screen: four big cards, one per game. The ten picture scenes
+/// The first screen: big cards, one per game. The ten picture scenes
 /// are one of them, behind the «Слова» card.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -23,6 +27,7 @@ class HomeScreen extends StatefulWidget {
     this.monstersScreenBuilder,
     this.shapesScreenBuilder,
     this.oppositesScreenBuilder,
+    this.countingScreenBuilder,
     this.reviewPrompter,
   });
 
@@ -34,6 +39,7 @@ class HomeScreen extends StatefulWidget {
   final WidgetBuilder? monstersScreenBuilder;
   final WidgetBuilder? shapesScreenBuilder;
   final WidgetBuilder? oppositesScreenBuilder;
+  final WidgetBuilder? countingScreenBuilder;
 
   /// Asks the store for its rating sheet when a parent leaves the parents
   /// menu — the one moment the phone is surely in an adult's hands.
@@ -98,6 +104,12 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
+      _GameCard(
+        key: const ValueKey('counting_card'),
+        title: 'Цифры',
+        onTap: () => _open(widget.countingScreenBuilder ?? (_) => const CountingScreen()),
+        picture: const _CountingThumbnail(),
+      ),
     ];
     return Scaffold(
       appBar: AppBar(title: const Text('Yandee'), actions: [_settingsButton(context)]),
@@ -107,12 +119,12 @@ class _HomeScreenState extends State<HomeScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
             child: LayoutBuilder(builder: (context, constraints) {
-              // Two by two on a tall screen, all four in a row on a wide one;
-              // the cards share out the whole screen.
+              // Two in a row on a tall screen, three on a wide one; the cards
+              // share out the whole screen.
               const pad = 16.0, gap = 16.0;
-              final wide = constraints.maxWidth > constraints.maxHeight * 1.2;
-              final columns = wide ? 4 : 2;
-              final rows = 4 ~/ columns;
+              final wide = constraints.maxWidth > constraints.maxHeight * .75;
+              final columns = wide ? 3 : 2;
+              final rows = (cards.length / columns).ceil();
               final width = (constraints.maxWidth - 2 * pad - (columns - 1) * gap) / columns;
               final height = (constraints.maxHeight - 2 * pad - (rows - 1) * gap) / rows;
               return GridView.count(
@@ -120,8 +132,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisCount: columns,
                 crossAxisSpacing: gap,
                 mainAxisSpacing: gap,
-                // Never squatter than square-ish, never taller than 1:2.
-                childAspectRatio: (width / height).clamp(.5, 1.1),
+                // Never squatter than square-ish, never taller than 1:2 —
+                // unless that would push the last row off the screen.
+                childAspectRatio: math.max((width / height).clamp(.5, 1.1), width / height),
                 children: cards,
               );
             }),
@@ -209,9 +222,42 @@ class _ScenesCollage extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [thumb(_sceneThumbs[0]), thumb(_sceneThumbs[1])])),
-        Expanded(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [thumb(_sceneThumbs[2]), thumb(_sceneThumbs[3])])),
+        Expanded(
+            child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [thumb(_sceneThumbs[0]), thumb(_sceneThumbs[1])])),
+        Expanded(
+            child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [thumb(_sceneThumbs[2]), thumb(_sceneThumbs[3])])),
       ],
+    );
+  }
+}
+
+/// A monster with three carrots: "count the treats".
+class _CountingThumbnail extends StatelessWidget {
+  const _CountingThumbnail();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget carrot() => Expanded(
+          child: Image.asset('${monstersArtFolder}orange_carrot.webp', excludeFromSemantics: true),
+        );
+    return ColoredBox(
+      color: const Color(0xFFFFF0E1),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+        child: Column(
+          children: [
+            Expanded(flex: 2, child: Row(children: [carrot(), carrot(), carrot()])),
+            Expanded(
+              flex: 3,
+              child: Image.asset('${monstersArtFolder}orange_idle.webp', excludeFromSemantics: true),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
