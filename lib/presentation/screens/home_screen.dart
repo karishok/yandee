@@ -3,13 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../data/content_repository.dart';
-import '../../domain/shapes/shape_picture.dart';
 import '../../platform/review_prompt.dart';
-import '../monsters/monster_art.dart';
-import '../monsters/monsters_thumbnail.dart';
-import '../shapes/shape_picture_view.dart';
 import 'counting_screen.dart';
+import 'letters_screen.dart';
 import 'monsters_screen.dart';
+import 'opposites_screen.dart';
 import 'parental_gate_screen.dart';
 import 'parents_screen.dart';
 import 'scene_list_screen.dart';
@@ -24,7 +22,9 @@ class HomeScreen extends StatefulWidget {
     this.scenesScreenBuilder,
     this.monstersScreenBuilder,
     this.shapesScreenBuilder,
+    this.oppositesScreenBuilder,
     this.countingScreenBuilder,
+    this.lettersScreenBuilder,
     this.reviewPrompter,
   });
 
@@ -35,7 +35,9 @@ class HomeScreen extends StatefulWidget {
   final WidgetBuilder? scenesScreenBuilder;
   final WidgetBuilder? monstersScreenBuilder;
   final WidgetBuilder? shapesScreenBuilder;
+  final WidgetBuilder? oppositesScreenBuilder;
   final WidgetBuilder? countingScreenBuilder;
+  final WidgetBuilder? lettersScreenBuilder;
 
   /// Asks the store for its rating sheet when a parent leaves the parents
   /// menu — the one moment the phone is surely in an adult's hands.
@@ -45,9 +47,6 @@ class HomeScreen extends StatefulWidget {
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
-
-/// The scenes on the «Слова» card, two by two.
-const _sceneThumbs = ['farm', 'zoo', 'sea', 'toys'];
 
 class _HomeScreenState extends State<HomeScreen> {
   /// True while the gate (or the parents menu behind it) is open, so a second
@@ -64,31 +63,37 @@ class _HomeScreenState extends State<HomeScreen> {
         title: 'Слова',
         onTap: () => _open(
             widget.scenesScreenBuilder ?? (_) => SceneListScreen(contentRepository: widget.contentRepository)),
-        picture: const _ScenesCollage(),
+        picture: const _Cover('home_words', Color(0xFFA0D9FB)),
       ),
       _GameCard(
         key: const ValueKey('monsters_card'),
         title: 'Цвета',
         onTap: () => _open(widget.monstersScreenBuilder ?? (_) => const MonstersScreen()),
-        picture: const MonstersThumbnail(),
+        picture: const _Cover('home_colors', Color(0xFFDAAAE5)),
       ),
       _GameCard(
         key: const ValueKey('shapes_game_card'),
         title: 'Фигуры',
         onTap: () => _open(widget.shapesScreenBuilder ?? (_) => const ShapesScreen()),
-        picture: ColoredBox(
-          color: const Color(0xFFFFF0E1),
-          child: Padding(
-            padding: const EdgeInsets.all(6),
-            child: Center(child: ShapePictureView(picture: shapePictures[1], filled: const {0, 1, 2})),
-          ),
-        ),
+        picture: const _Cover('home_shapes', Color(0xFFFCE168)),
+      ),
+      _GameCard(
+        key: const ValueKey('opposites_card'),
+        title: 'Противоположности',
+        onTap: () => _open(widget.oppositesScreenBuilder ?? (_) => const OppositesScreen()),
+        picture: const _Cover('home_opposites', Color(0xFFC0E678)),
       ),
       _GameCard(
         key: const ValueKey('counting_card'),
         title: 'Цифры',
         onTap: () => _open(widget.countingScreenBuilder ?? (_) => const CountingScreen()),
-        picture: const _CountingThumbnail(),
+        picture: const _Cover('home_numbers', Color(0xFFFCBB78)),
+      ),
+      _GameCard(
+        key: const ValueKey('letters_card'),
+        title: 'Буквы',
+        onTap: () => _open(widget.lettersScreenBuilder ?? (_) => const LettersScreen()),
+        picture: const _Cover('home_letters', Color(0xFFFCAFBC)),
       ),
     ];
     return Scaffold(
@@ -185,59 +190,20 @@ class _GameCard extends StatelessWidget {
   }
 }
 
-/// Four scene pictures, two by two: "there are many in here".
-class _ScenesCollage extends StatelessWidget {
-  const _ScenesCollage();
+/// A game's painted cover, from assets/home/: a square picture on its own
+/// pastel ground, which [background] carries on past the square when the
+/// card is taller or wider.
+class _Cover extends StatelessWidget {
+  const _Cover(this.name, this.background);
+
+  final String name;
+  final Color background;
 
   @override
   Widget build(BuildContext context) {
-    Widget thumb(String id) => Expanded(
-          child: Image.asset(
-            'assets/demo_content/$id/thumb.png',
-            fit: BoxFit.cover,
-            excludeFromSemantics: true,
-            errorBuilder: (context, error, stackTrace) => const ColoredBox(color: Color(0xFFE0E0E0)),
-          ),
-        );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-            child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [thumb(_sceneThumbs[0]), thumb(_sceneThumbs[1])])),
-        Expanded(
-            child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [thumb(_sceneThumbs[2]), thumb(_sceneThumbs[3])])),
-      ],
-    );
-  }
-}
-
-/// A monster with three carrots: "count the treats".
-class _CountingThumbnail extends StatelessWidget {
-  const _CountingThumbnail();
-
-  @override
-  Widget build(BuildContext context) {
-    Widget carrot() => Expanded(
-          child: Image.asset('${monstersArtFolder}orange_carrot.webp', excludeFromSemantics: true),
-        );
     return ColoredBox(
-      color: const Color(0xFFFFF0E1),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-        child: Column(
-          children: [
-            Expanded(flex: 2, child: Row(children: [carrot(), carrot(), carrot()])),
-            Expanded(
-              flex: 3,
-              child: Image.asset('${monstersArtFolder}orange_idle.webp', excludeFromSemantics: true),
-            ),
-          ],
-        ),
-      ),
+      color: background,
+      child: Image.asset('assets/home/$name.webp', fit: BoxFit.contain, excludeFromSemantics: true),
     );
   }
 }

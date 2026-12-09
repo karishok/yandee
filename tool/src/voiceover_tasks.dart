@@ -1,4 +1,5 @@
 import 'counting_parts.dart';
+import 'letters_parts.dart';
 import 'monsters_parts.dart';
 import 'scene_vocabulary.dart';
 import 'shapes_parts.dart';
@@ -67,6 +68,17 @@ List<VoiceoverTask> buildCountingVoiceoverTasks() => [
           VoiceoverTask(text: clip.text, outputPath: '$countingVoiceoverDir${clip.id}.wav'),
     ];
 
+/// Where the sounds and words of the "Буквы" game are recorded to — the
+/// folder `LettersVoicePlayer` looks in before falling back to the stand-ins.
+const lettersVoiceoverDir = 'assets/audio/letters/';
+
+/// One task per phrase of the "Буквы" game, in recording order.
+List<VoiceoverTask> buildLettersVoiceoverTasks() => [
+      for (final part in buildLettersParts())
+        for (final clip in part.clips)
+          VoiceoverTask(text: clip.text, outputPath: '$lettersVoiceoverDir${clip.id}.wav'),
+    ];
+
 /// The full list of voiceover tasks: the system phrases, the parents menu
 /// phrases, then every scene object's name, in scene/object declaration
 /// order, then the phrases of the "Монстрики" and "Фигурки" games.
@@ -83,6 +95,7 @@ List<VoiceoverTask> buildVoiceoverTasks() {
   tasks
     ..addAll(buildMonstersVoiceoverTasks())
     ..addAll(buildShapesVoiceoverTasks())
-    ..addAll(buildCountingVoiceoverTasks());
+    ..addAll(buildCountingVoiceoverTasks())
+    ..addAll(buildLettersVoiceoverTasks());
   return tasks;
 }

@@ -216,7 +216,9 @@ class _CountingScreenState extends State<CountingScreen> {
             image: DecorationImage(
               image: AssetImage(monstersBackgroundAsset),
               fit: BoxFit.cover,
-              alignment: Alignment.bottomCenter,
+              // Pinned to the left: on a narrow phone the sides are cut off, and
+              // the kitchen window sits at the picture's left edge.
+              alignment: Alignment.bottomLeft,
             ),
           ),
           child: SafeArea(

@@ -31,38 +31,44 @@ Widget _home({ReviewPrompter? reviewPrompter}) => PlayTimerProvider(
           scenesScreenBuilder: (_) => _opened('сцены'),
           monstersScreenBuilder: (_) => _opened('монстрики'),
           shapesScreenBuilder: (_) => _opened('фигурки'),
+          oppositesScreenBuilder: (_) => _opened('противоположности'),
           countingScreenBuilder: (_) => _opened('цифры'),
+          lettersScreenBuilder: (_) => _opened('буквы'),
           reviewPrompter: reviewPrompter,
         ),
       ),
     );
 
-const _cards = ['scenes_card', 'monsters_card', 'shapes_game_card', 'counting_card'];
+const _cards = ['scenes_card', 'monsters_card', 'shapes_game_card', 'opposites_card', 'counting_card', 'letters_card'];
 
 void main() {
-  testWidgets('shows four games, two in a row on a phone', (tester) async {
+  testWidgets('shows six games, two in a row on a phone', (tester) async {
     useScreenSize(tester, phoneScreen);
     await tester.pumpWidget(_home());
     await tester.pump();
 
-    for (final title in ['Слова', 'Цвета', 'Фигуры', 'Цифры']) {
+    for (final title in ['Слова', 'Цвета', 'Фигуры', 'Противоположности', 'Цифры', 'Буквы']) {
       expect(find.text(title), findsOneWidget);
     }
     final tops = [for (final key in _cards) tester.getTopLeft(find.byKey(ValueKey(key)))];
     expect(tops[0].dy, tops[1].dy);
     expect(tops[2].dy, tops[3].dy);
     expect(tops[2].dy, greaterThan(tops[0].dy));
+    expect(tops[4].dy, greaterThan(tops[2].dy));
+    expect(tops[4].dy, tops[5].dy);
     expect(tops[0].dx, lessThan(tops[1].dx));
     // Big cards: together they fill most of the screen.
     expect(tester.getSize(find.byKey(const ValueKey('scenes_card'))).width, greaterThan(150));
-    expect(tester.getBottomLeft(find.byKey(const ValueKey('counting_card'))).dy, greaterThan(phoneScreen.height * .8));
+    expect(tester.getBottomLeft(find.byKey(const ValueKey('letters_card'))).dy, greaterThan(phoneScreen.height * .8));
   });
 
   for (final (key, opened) in const [
     ('scenes_card', 'сцены'),
     ('monsters_card', 'монстрики'),
     ('shapes_game_card', 'фигурки'),
+    ('opposites_card', 'противоположности'),
     ('counting_card', 'цифры'),
+    ('letters_card', 'буквы'),
   ]) {
     testWidgets('the $key card opens its game', (tester) async {
       await tester.pumpWidget(_home());
