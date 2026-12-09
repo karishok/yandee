@@ -6,6 +6,7 @@ const letters = <Letter>[
   Letter('А', id: 'a', soundText: 'а-а-а', color: 0xFFE8573C, words: [
     LetterWord.scene('Автобус', picture: 'assets/letters/bus.webp', voice: 'assets/demo_content/street/bus.wav', sound: 'assets/demo_content/street/bus_sound.wav'),
     LetterWord.recorded('Апельсин', picture: 'assets/monsters/orange_orange_fruit.webp', clipId: 'word_orange_fruit'),
+    LetterWord.recorded('Аист', picture: 'assets/letters/stork.webp', clipId: 'word_stork'),
     LetterWord.recorded('Ананас', picture: 'assets/letters/pineapple.webp', clipId: 'word_pineapple'),
   ]),
   Letter('Б', id: 'b', soundText: 'б-б-б', color: 0xFF8A7FD0, words: [
