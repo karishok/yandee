@@ -104,11 +104,14 @@ class _OppositesScreenState extends State<OppositesScreen> {
     });
   }
 
-  void _next() {
+  void _next() => _go(_game.next);
+
+  /// Moves to another pair, with [move] choosing which.
+  void _go(VoidCallback move) {
     _voice.stop();
     _voice.play(OppositeSound.pop);
     setState(() {
-      _game.next();
+      move();
       _heard.clear();
       _lastWord = null;
     });
@@ -148,7 +151,19 @@ class _OppositesScreenState extends State<OppositesScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                _NextButton(ready: _pairHeard, onPressed: _next),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _RoundButton(
+                      key: const ValueKey('opposites_previous_button'),
+                      icon: Icons.arrow_back_ios_new_rounded,
+                      tooltip: 'Назад',
+                      size: 72,
+                      onPressed: () => _go(_game.previous),
+                    ),
+                    _NextButton(ready: _pairHeard, onPressed: _next),
+                  ],
+                ),
               ],
             ),
           ),
@@ -276,9 +291,9 @@ class _NextButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final button = _RoundButton(
       key: const ValueKey('opposites_next_button'),
-      icon: Icons.arrow_forward_rounded,
+      icon: Icons.arrow_forward_ios_rounded,
       tooltip: 'Дальше',
-      size: 76,
+      size: 72,
       color: ready ? const Color(0xFFF6C447) : _buttonColor,
       onPressed: onPressed,
     );

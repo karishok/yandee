@@ -77,6 +77,9 @@ class OppositesGame {
   OppositePair get pair => _pairs[_index];
 
   void next() => _index = (_index + 1) % _pairs.length;
+
+  /// Back to the pair before, the last one from the first.
+  void previous() => _index = (_index - 1 + _pairs.length) % _pairs.length;
 }
 
 /// Finds a side of any pair by its id.

@@ -143,6 +143,17 @@ void main() {
     expect(voice.sounds.last, OppositeSound.pop);
   });
 
+  testWidgets('the left arrow brings back the pair before, wrapping round', (tester) async {
+    final voice = await pumpGame(tester);
+    await tester.tap(find.byKey(const ValueKey('opposites_previous_button')));
+    await tester.pump(const Duration(seconds: 1));
+    expect(stage(oppositePairs.last.id), findsOneWidget);
+    expect(voice.sounds.last, OppositeSound.pop);
+    await tester.tap(find.byKey(const ValueKey('opposites_next_button')));
+    await tester.pump(const Duration(seconds: 1));
+    expect(stage('speed'), findsOneWidget);
+  });
+
   testWidgets('the back button leaves and releases the sound', (tester) async {
     final voice = FakeOppositesVoice();
     await tester.pumpWidget(MaterialApp(
