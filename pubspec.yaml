@@ -42,7 +42,11 @@ flutter:
     - assets/audio/counting/
     # "Цифры": the stand-in computer voice, for any clip not recorded.
     - assets/audio/counting_tts/
+    # «Фигуры» paintings, made by tool/prepare_shapes_art.py.
     - assets/shapes/backgrounds/
+    - assets/shapes/pieces/
+    - assets/shapes/extras/
+    - assets/shapes/icons/
     - assets/demo_content/home/
     - assets/demo_content/kitchen/
     - assets/demo_content/farm/
