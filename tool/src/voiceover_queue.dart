@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'counting_parts.dart';
+import 'letters_parts.dart';
 import 'monsters_parts.dart';
 import 'scene_vocabulary.dart';
 import 'shapes_parts.dart';
@@ -107,14 +108,35 @@ bool _matchesCountingFilter(VoiceoverTask task, String filter) {
   return part.clips.any((clip) => task.outputPath == '$countingVoiceoverDir${clip.id}.wav');
 }
 
+/// The filter value that selects every phrase of the "Буквы" game.
+const lettersFilter = 'letters';
+
+final List<LettersPart> _lettersParts = buildLettersParts();
+
+/// Every filter value that selects "Буквы" phrases: the whole set, then
+/// each part (`letters-1` …).
+final List<String> lettersFilters = [lettersFilter, for (final part in _lettersParts) part.filter];
+
+/// True if [filter] is about the "Буквы" game at all.
+bool isLettersFilter(String? filter) => filter != null && lettersFilters.contains(filter);
+
+bool _matchesLettersFilter(VoiceoverTask task, String filter) {
+  if (!task.outputPath.startsWith(lettersVoiceoverDir)) return false;
+  if (filter == lettersFilter) return true;
+  final part = _lettersParts.firstWhere((part) => part.filter == filter);
+  return part.clips.any((clip) => task.outputPath == '$lettersVoiceoverDir${clip.id}.wav');
+}
+
 /// True if [filter] selects the phrases of one of the games rather than a
 /// scene's words — they are levelled and split like sentences.
-bool isGamePhrasesFilter(String? filter) => isMonstersFilter(filter) || isShapesFilter(filter) || isCountingFilter(filter);
+bool isGamePhrasesFilter(String? filter) => isMonstersFilter(filter) || isShapesFilter(filter) || isCountingFilter(filter) || isLettersFilter(filter);
 
 /// The silence that separates two phrases in a recording of the game part
 /// [filter] selects (see [monstersPhraseGapMsFor]).
 double gamePhraseGapMsFor(String filter) {
   if (isMonstersFilter(filter)) return monstersPhraseGapMsFor(filter);
+  // Letter sounds and single words: no pause inside any of them.
+  if (isLettersFilter(filter)) return monstersShortPhraseGapMs;
   final clips = isCountingFilter(filter)
       ? (filter == countingFilter
           ? _countingParts.expand((part) => part.clips)
@@ -146,6 +168,7 @@ bool taskMatchesFilter(VoiceoverTask task, String? sceneFilter) {
   if (isMonstersFilter(sceneFilter)) return _matchesMonstersFilter(task, sceneFilter);
   if (isShapesFilter(sceneFilter)) return _matchesShapesFilter(task, sceneFilter);
   if (isCountingFilter(sceneFilter)) return _matchesCountingFilter(task, sceneFilter);
+  if (isLettersFilter(sceneFilter)) return _matchesLettersFilter(task, sceneFilter);
   return task.outputPath.startsWith('assets/demo_content/$sceneFilter/');
 }
 
