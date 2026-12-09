@@ -57,10 +57,10 @@ void main() {
     expect(voice.sounds.where((s) => s == OppositeSound.pop), hasLength(3));
   });
 
-  testWidgets('the low bush grows into a tall tree and back', (tester) async {
+  testWidgets('the low sapling grows into a tall tree and back', (tester) async {
     final voice = await pumpGame(tester, startAt: 'height');
     expect(voice.said, ['Низкий!']);
-    await tapStage(tester, 'height', times: 4);
+    await tapStage(tester, 'height', times: 3);
     expect(voice.said, ['Низкий!', 'Высокий!']);
     await tapStage(tester, 'height');
     expect(voice.said, ['Низкий!', 'Высокий!', 'Низкий!']);

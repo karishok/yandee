@@ -279,15 +279,22 @@ class _TreeStage extends StatefulWidget {
 }
 
 class _TreeStageState extends State<_TreeStage> {
-  /// tree_1 (a low bush) … tree_5 (a tall tree), all on one canvas with the
-  /// roots in one place, so the frames line up.
-  static const _frames = 5;
+  /// The tree's height after each tap, as a share of the tallest. It starts
+  /// as a low sapling and grows tap by tap; the next tap brings back a low one.
+  static const _heights = [.36, .55, .75, 1.0];
   static const _rect = Rect.fromLTRB(46, 4, 194, 228);
+
+  /// The painted stages used, with how tall each one is drawn on the shared
+  /// canvas (pixels), and the height at which each one takes over.
+  static const _frames = [('tree_3', 721.0), ('tree_4', 884.0), ('tree_5', 1091.0)];
+  static const _switches = [.62, .86];
+  static const _blend = .07;
+
   int _stage = 0;
 
   void _tap() {
-    setState(() => _stage = (_stage + 1) % _frames);
-    if (_stage == _frames - 1) {
+    setState(() => _stage = (_stage + 1) % _heights.length);
+    if (_stage == _heights.length - 1) {
       widget.hooks.say('tall');
     } else if (_stage == 0) {
       widget.hooks.say('low');
@@ -296,24 +303,37 @@ class _TreeStageState extends State<_TreeStage> {
     }
   }
 
+  /// How much of frame [i] shows at height [h]: neighbours cross-fade
+  /// around each switch.
+  static double _weight(int i, double h) {
+    double up(double at) => ((h - (at - _blend)) / (2 * _blend)).clamp(0.0, 1.0);
+    final from = i == 0 ? 1.0 : up(_switches[i - 1]);
+    final to = i == _frames.length - 1 ? 0.0 : up(_switches[i]);
+    return (from - to).clamp(0.0, 1.0);
+  }
+
   @override
   Widget build(BuildContext context) {
     return _Board(onTap: _tap, children: [
       _at(
         _rect,
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 350),
-          layoutBuilder: (current, previous) =>
-              Stack(fit: StackFit.expand, children: [...previous, if (current != null) current]),
-          child: TweenAnimationBuilder<double>(
-            key: ValueKey('tree_$_stage'),
-            tween: Tween(begin: .9, end: 1),
-            duration: const Duration(milliseconds: 500),
-            curve: Curves.easeOutBack,
-            builder: (context, scale, child) =>
-                Transform.scale(scale: scale, alignment: Alignment.bottomCenter, child: child),
-            child: OppositeArt.image('tree_${_stage + 1}'),
-          ),
+        TweenAnimationBuilder<double>(
+          tween: Tween(end: _heights[_stage]),
+          duration: const Duration(milliseconds: 700),
+          curve: Curves.easeOutCubic,
+          builder: (context, h, _) => Stack(fit: StackFit.expand, children: [
+            for (var i = 0; i < _frames.length; i++)
+              if (_weight(i, h) > 0)
+                Opacity(
+                  opacity: _weight(i, h),
+                  child: Transform.scale(
+                    // Grows up from its roots, which stay put on the ground.
+                    scale: h * _frames.last.$2 / _frames[i].$2,
+                    alignment: Alignment.bottomCenter,
+                    child: OppositeArt.image(_frames[i].$1),
+                  ),
+                ),
+          ]),
         ),
       ),
     ]);

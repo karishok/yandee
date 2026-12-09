@@ -12,8 +12,6 @@ abstract final class OppositeArt {
     'wagon_pink',
     'car',
     'snail',
-    'tree_1',
-    'tree_2',
     'tree_3',
     'tree_4',
     'tree_5',
