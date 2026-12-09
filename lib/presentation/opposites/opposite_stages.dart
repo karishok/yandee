@@ -279,13 +279,15 @@ class _TreeStage extends StatefulWidget {
 }
 
 class _TreeStageState extends State<_TreeStage> {
-  /// Bush, bigger bush, young tree, tree, tall tree.
-  static const _scales = [.6, .9, .45, .72, 1.0];
+  /// tree_1 (a low bush) … tree_5 (a tall tree), all on one canvas with the
+  /// roots in one place, so the frames line up.
+  static const _frames = 5;
+  static const _rect = Rect.fromLTRB(46, 4, 194, 228);
   int _stage = 0;
 
   void _tap() {
-    setState(() => _stage = _stage == _scales.length - 1 ? 0 : _stage + 1);
-    if (_stage == _scales.length - 1) {
+    setState(() => _stage = (_stage + 1) % _frames);
+    if (_stage == _frames - 1) {
       widget.hooks.say('tall');
     } else if (_stage == 0) {
       widget.hooks.say('low');
@@ -296,24 +298,21 @@ class _TreeStageState extends State<_TreeStage> {
 
   @override
   Widget build(BuildContext context) {
-    final tree = _stage >= 2;
     return _Board(onTap: _tap, children: [
       _at(
-        const Rect.fromLTRB(0, 0, _side, 226),
-        AnimatedScale(
-          scale: _scales[_stage],
-          alignment: Alignment.bottomCenter,
-          duration: const Duration(milliseconds: 450),
-          curve: Curves.easeOutBack,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
-            child: tree
-                ? KeyedSubtree(key: const ValueKey('tree'), child: OppositeArt.image('tree'))
-                : Padding(
-                    key: const ValueKey('bush'),
-                    padding: const EdgeInsets.fromLTRB(20, 110, 20, 0),
-                    child: OppositeArt.image('bush'),
-                  ),
+        _rect,
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 350),
+          layoutBuilder: (current, previous) =>
+              Stack(fit: StackFit.expand, children: [...previous, if (current != null) current]),
+          child: TweenAnimationBuilder<double>(
+            key: ValueKey('tree_$_stage'),
+            tween: Tween(begin: .9, end: 1),
+            duration: const Duration(milliseconds: 500),
+            curve: Curves.easeOutBack,
+            builder: (context, scale, child) =>
+                Transform.scale(scale: scale, alignment: Alignment.bottomCenter, child: child),
+            child: OppositeArt.image('tree_${_stage + 1}'),
           ),
         ),
       ),
@@ -581,54 +580,104 @@ class _KennelStage extends StatefulWidget {
   State<_KennelStage> createState() => _KennelStageState();
 }
 
-class _KennelStageState extends State<_KennelStage> with SingleTickerProviderStateMixin {
-  static const _kennel = Rect.fromLTRB(6, 50, 166, 226);
-  static const _beside = Rect.fromLTRB(150, 112, 236, 226);
-  static const _door = Rect.fromLTRB(66, 132, 106, 172);
+class _KennelStageState extends State<_KennelStage> with TickerProviderStateMixin {
+  /// The kennel pictures share one canvas, 1219×766 from (7, 275), drawn
+  /// here [_k] board points to the pixel with its foot on the ground.
+  static const _k = 240 / 1219;
+  static Rect _canvas(double l, double t, double r, double b) =>
+      Rect.fromLTRB((l - 7) * _k, 77 + (t - 275) * _k, (r - 7) * _k, 77 + (b - 275) * _k);
 
-  /// 0: the puppy sits beside the kennel; 1: it has gone in.
-  late final AnimationController _in = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
-  bool _inside = false;
+  static final _kennel = _canvas(7, 275, 1226, 1041);
+  static final _sitting = _canvas(751, 606, 1226, 1032);
+  static final _jumping = _canvas(731, 500, 1214, 933);
+  static final _door = _canvas(312, 780, 312, 780).topLeft;
+
+  /// The puppy trots to the door, then its tail shows in the door.
+  late final AnimationController _in = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
+
+  /// It jumps out of the door to its place.
+  late final AnimationController _out = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
+
+  /// outside → going in → peeking (tail out) → inside → jumping out → outside.
+  _Kennel _state = _Kennel.outside;
 
   @override
   void dispose() {
     _in.dispose();
+    _out.dispose();
     super.dispose();
   }
 
   Future<void> _tap() async {
-    if (_in.isAnimating) return;
-    if (_inside) {
-      setState(() => _inside = false);
-      widget.hooks.voice.play(OppositeSound.bark);
-      await _in.reverse(from: 1);
-      if (!mounted) return;
-      widget.hooks.say('outside');
-    } else {
-      await _in.forward(from: 0);
-      if (!mounted) return;
-      setState(() => _inside = true);
-      widget.hooks.say('inside');
+    switch (_state) {
+      case _Kennel.outside:
+        setState(() => _state = _Kennel.goingIn);
+        await _in.forward(from: 0);
+        if (!mounted) return;
+        setState(() => _state = _Kennel.tail);
+        await Future<void>.delayed(const Duration(milliseconds: 450));
+        if (!mounted) return;
+        setState(() => _state = _Kennel.inside);
+        widget.hooks.voice.play(OppositeSound.pop);
+        widget.hooks.say('inside');
+      case _Kennel.inside:
+        widget.hooks.voice.play(OppositeSound.bark);
+        setState(() => _state = _Kennel.jumping);
+        await _out.forward(from: 0);
+        if (!mounted) return;
+        setState(() => _state = _Kennel.outside);
+        widget.hooks.say('outside');
+      case _Kennel.goingIn || _Kennel.tail || _Kennel.jumping:
+        return;
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final kennel = switch (_state) {
+      _Kennel.tail => 'kennel_peek',
+      _Kennel.inside => 'kennel_out',
+      _ => 'kennel_empty',
+    };
     return _Board(onTap: _tap, children: [
-      _at(_kennel, OppositeArt.image(_inside ? 'kennel_puppy' : 'kennel')),
-      if (!_inside)
+      _at(_kennel, OppositeArt.image(kennel)),
+      if (_state == _Kennel.outside) _at(_sitting, OppositeArt.image('puppy_walk')),
+      if (_state == _Kennel.goingIn)
         AnimatedBuilder(
           animation: _in,
           builder: (context, child) {
             final t = Curves.easeIn.transform(_in.value);
-            final rect = Rect.lerp(_beside, _door, t)!.translate(0, -30 * math.sin(math.pi * t));
-            return _at(rect, Opacity(opacity: 1 - t * .8, child: child));
+            final shift = (_door - _sitting.center) * t;
+            final trot = -6 * math.sin(_in.value * math.pi * 4).abs();
+            return Positioned.fromRect(
+              rect: _sitting.shift(shift + Offset(0, trot)),
+              child: Opacity(
+                opacity: (1 - (_in.value - .7) / .3).clamp(0.0, 1.0),
+                child: Transform.scale(scale: 1 - .4 * t, child: child),
+              ),
+            );
           },
-          child: OppositeArt.image('puppy'),
+          child: OppositeArt.image('puppy_walk'),
+        ),
+      if (_state == _Kennel.jumping)
+        AnimatedBuilder(
+          animation: _out,
+          builder: (context, child) {
+            final t = Curves.easeOut.transform(_out.value);
+            final shift = (_door - _jumping.center) * (1 - t);
+            final hop = -60 * math.sin(_out.value * math.pi);
+            return Positioned.fromRect(
+              rect: _jumping.shift(shift + Offset(0, hop)),
+              child: Transform.scale(scale: .6 + .4 * t, child: child),
+            );
+          },
+          child: OppositeArt.image('puppy_jump'),
         ),
     ]);
   }
 }
+
+enum _Kennel { outside, goingIn, tail, inside, jumping }
 
 // ------------------------------------------------------- asleep and awake
 
@@ -818,84 +867,85 @@ class _BalloonStage extends StatefulWidget {
 }
 
 class _BalloonStageState extends State<_BalloonStage> with TickerProviderStateMixin {
-  /// How blown up the balloon is after each tap.
-  static const _scales = [.18, .4, .6, .8, 1.0];
+  /// balloon_1 (limp) … balloon_3 (blown up), on one canvas with the knot in
+  /// one place: 51% across and 77% down.
+  static const _rect = Rect.fromLTRB(42, 2, 198, 236);
+  static const _knot = Alignment(.01, .54);
 
-  /// One puff of air: the balloon swells and wobbles as it settles.
-  late final AnimationController _puff = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
-  double _from = _scales.first;
-  static const _colours = [Color(0xFFE2553F), Color(0xFF3F8FD8), Color(0xFFF6C447), Color(0xFF5DAA4F)];
+  /// How tall each balloon's body is, to grow one frame out of the last.
+  static const _bodies = [337.0, 444.0, 837.0];
 
-  late final AnimationController _burst = AnimationController(vsync: this, duration: const Duration(milliseconds: 450));
+  /// One puff of air: the balloon swells from the last size and wobbles.
+  late final AnimationController _puff = AnimationController(vsync: this, duration: const Duration(milliseconds: 650));
+  late final AnimationController _burst = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
   int _size = 0;
-  int _balloon = 0;
+  double _from = 1;
 
   @override
   void dispose() {
-    _burst.dispose();
     _puff.dispose();
+    _burst.dispose();
     super.dispose();
   }
 
-  Color get _colour => _colours[_balloon % _colours.length];
+  void _grow(int size, double from) {
+    setState(() {
+      _size = size;
+      _from = from;
+    });
+    _puff.forward(from: 0);
+  }
 
   Future<void> _tap() async {
     if (_burst.isAnimating) return;
-    if (_size == _scales.length - 1) {
+    if (_size == _bodies.length - 1) {
       widget.hooks.voice.play(OppositeSound.pop);
-      final burstColour = _colour;
-      setState(() {
-        _size = -1;
-        _burstColour = burstColour;
-      });
+      setState(() => _size = -1);
       await _burst.forward(from: 0);
       if (!mounted) return;
       _burst.value = 0;
-      setState(() {
-        _size = 0;
-        _balloon++;
-      });
-      _from = 0;
-      _puff.forward(from: 0);
+      _grow(0, .3);
       widget.hooks.say('small');
       return;
     }
-    _from = _inflation;
-    setState(() => _size++);
-    _puff.forward(from: 0);
-    if (_size == _scales.length - 1) widget.hooks.say('big');
-  }
-
-  Color _burstColour = _colours.first;
-
-  double get _inflation {
-    if (_size < 0) return 0;
-    final to = _scales[_size];
-    if (!_puff.isAnimating) return to;
-    return _from + (to - _from) * Curves.easeOutBack.transform(_puff.value);
+    _grow(_size + 1, _bodies[_size] / _bodies[_size + 1]);
+    if (_size == _bodies.length - 1) widget.hooks.say('big');
   }
 
   @override
   Widget build(BuildContext context) {
     return _Board(onTap: _tap, children: [
       if (_size >= 0)
-        Positioned.fill(
-          child: AnimatedBuilder(
+        _at(
+          _rect,
+          AnimatedBuilder(
             animation: _puff,
-            builder: (context, _) {
-              final t = _puff.value;
+            builder: (context, child) {
+              final t = _puff.isAnimating ? _puff.value : 1.0;
+              final grow = _from + (1 - _from) * Curves.easeOutBack.transform(t);
               // A wobble that dies away: wider and shorter, then the other way.
-              final squash = math.sin(t * math.pi * 3) * (1 - t) * .08;
-              return CustomPaint(painter: BalloonPainter(_colour, inflate: _inflation, squash: squash));
+              final squash = math.sin(t * math.pi * 3) * (1 - t) * .07;
+              return Transform(
+                alignment: _knot,
+                transform: Matrix4.diagonal3Values(grow * (1 + squash), grow * (1 - squash), 1),
+                child: child,
+              );
             },
+            child: KeyedSubtree(key: ValueKey('balloon_$_size'), child: OppositeArt.image('balloon_${_size + 1}')),
           ),
         ),
-      Positioned.fill(
-        child: AnimatedBuilder(
-          animation: _burst,
-          builder: (context, _) => CustomPaint(painter: BurstPainter(_burst.value, _burstColour)),
+      if (_size < 0)
+        _at(
+          _rect,
+          AnimatedBuilder(
+            animation: _burst,
+            builder: (context, child) => Opacity(
+              opacity: (1 - _burst.value).clamp(0.0, 1.0),
+              child: Transform.scale(scale: .9 + .3 * _burst.value, alignment: _knot, child: child),
+            ),
+            child: OppositeArt.image('balloon_pop'),
+          ),
         ),
-      ),
     ]);
   }
 }

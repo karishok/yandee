@@ -89,8 +89,10 @@ void main() {
   testWidgets('the puppy outside hides in its kennel and jumps out barking', (tester) async {
     final voice = await pumpGame(tester, startAt: 'kennel');
     expect(voice.said, ['Снаружи!']);
-    await tapStage(tester, 'kennel');
-    await tapStage(tester, 'kennel');
+    await tapStage(tester, 'kennel', wait: const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1)); // the tail shows in the door
+    expect(voice.said, ['Снаружи!', 'Внутри!']);
+    await tapStage(tester, 'kennel', wait: const Duration(seconds: 2));
     expect(voice.said, ['Снаружи!', 'Внутри!', 'Снаружи!']);
     expect(voice.sounds, contains(OppositeSound.bark));
   });
@@ -113,7 +115,9 @@ void main() {
   testWidgets('the small balloon blows up big and bursts into a small new one', (tester) async {
     final voice = await pumpGame(tester, startAt: 'balloon');
     expect(voice.said, ['Маленький!']);
-    await tapStage(tester, 'balloon', times: 4);
+    await tapStage(tester, 'balloon');
+    expect(voice.said, ['Маленький!']);
+    await tapStage(tester, 'balloon');
     expect(voice.said, ['Маленький!', 'Большой!']);
     await tapStage(tester, 'balloon');
     expect(voice.said, ['Маленький!', 'Большой!', 'Маленький!']);
