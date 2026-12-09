@@ -3,7 +3,7 @@ import 'package:yandee/domain/letters/letters.dart';
 
 /// Records what the "Буквы" screen asked to hear, playing nothing.
 class FakeLettersVoice implements LettersVoice {
-  /// Every request, in order: `letter:М`, `word:Мишка`, `picture:Мишка`, `where`.
+  /// Every request, in order: `letter:М`, `word:Мишка`, `picture:Мишка`, `where`, `try_again`.
   final List<String> said = [];
   int stopCalls = 0;
   bool disposeCalled = false;
@@ -19,6 +19,9 @@ class FakeLettersVoice implements LettersVoice {
 
   @override
   Future<void> sayWhere() async => said.add('where');
+
+  @override
+  Future<void> sayTryAgain() async => said.add('try_again');
 
   @override
   void stop() => stopCalls++;

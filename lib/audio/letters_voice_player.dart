@@ -49,6 +49,9 @@ class LettersVoicePlayer implements LettersVoice {
   @override
   Future<void> sayWhere() => _playAsset('assets/audio/system/find_intro.wav');
 
+  @override
+  Future<void> sayTryAgain() => _playAsset('assets/audio/system/wrong_hint.wav');
+
   Future<void> _sayClip(VoiceClip clip) {
     stop();
     return _clips.say(VoiceLine([clip]));
