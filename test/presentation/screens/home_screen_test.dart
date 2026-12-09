@@ -41,7 +41,7 @@ Widget _home({ReviewPrompter? reviewPrompter}) => PlayTimerProvider(
 const _cards = ['scenes_card', 'monsters_card', 'shapes_game_card', 'opposites_card', 'counting_card'];
 
 void main() {
-  testWidgets('shows four games, two in a row on a phone', (tester) async {
+  testWidgets('shows five games, two in a row on a phone', (tester) async {
     useScreenSize(tester, phoneScreen);
     await tester.pumpWidget(_home());
     await tester.pump();
