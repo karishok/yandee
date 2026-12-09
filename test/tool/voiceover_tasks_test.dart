@@ -46,11 +46,12 @@ void main() {
     expect(buildCountingVoiceoverTasks(), hasLength(98));
   });
 
-  test('produces exactly 312 tasks with no duplicate output paths', () {
+  test('produces exactly 391 tasks with no duplicate output paths', () {
     // 116 for the scenes, system and parents phrases, 71 for the "Монстрики"
-    // game, 27 for the "Фигурки" game, 98 for the "Счёт" game.
+    // game, 27 for the "Фигурки" game, 98 for the "Счёт" game, 79 for the
+    // "Буквы" game.
     final tasks = buildVoiceoverTasks();
-    expect(tasks.length, 312);
-    expect(tasks.map((t) => t.outputPath).toSet().length, 312);
+    expect(tasks.length, 391);
+    expect(tasks.map((t) => t.outputPath).toSet().length, 391);
   });
 }

@@ -10,6 +10,7 @@ import '../monsters/monsters_thumbnail.dart';
 import '../opposites/opposite_art.dart';
 import '../shapes/shape_picture_view.dart';
 import 'counting_screen.dart';
+import 'letters_screen.dart';
 import 'monsters_screen.dart';
 import 'opposites_screen.dart';
 import 'parental_gate_screen.dart';
@@ -28,6 +29,7 @@ class HomeScreen extends StatefulWidget {
     this.shapesScreenBuilder,
     this.oppositesScreenBuilder,
     this.countingScreenBuilder,
+    this.lettersScreenBuilder,
     this.reviewPrompter,
   });
 
@@ -40,6 +42,7 @@ class HomeScreen extends StatefulWidget {
   final WidgetBuilder? shapesScreenBuilder;
   final WidgetBuilder? oppositesScreenBuilder;
   final WidgetBuilder? countingScreenBuilder;
+  final WidgetBuilder? lettersScreenBuilder;
 
   /// Asks the store for its rating sheet when a parent leaves the parents
   /// menu — the one moment the phone is surely in an adult's hands.
@@ -109,6 +112,12 @@ class _HomeScreenState extends State<HomeScreen> {
         title: 'Цифры',
         onTap: () => _open(widget.countingScreenBuilder ?? (_) => const CountingScreen()),
         picture: const _CountingThumbnail(),
+      ),
+      _GameCard(
+        key: const ValueKey('letters_card'),
+        title: 'Буквы',
+        onTap: () => _open(widget.lettersScreenBuilder ?? (_) => const LettersScreen()),
+        picture: const _LettersThumbnail(),
       ),
     ];
     return Scaffold(
@@ -255,6 +264,39 @@ class _CountingThumbnail extends StatelessWidget {
               flex: 3,
               child: Image.asset('${monstersArtFolder}orange_idle.webp', excludeFromSemantics: true),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A big «М» and the bear it brings out: "tap the letter".
+class _LettersThumbnail extends StatelessWidget {
+  const _LettersThumbnail();
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: const Color(0xFFFBEBDB),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Row(
+          children: [
+            const Expanded(
+              child: FittedBox(
+                child: Text(
+                  'М',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFFB0662E),
+                    height: 1,
+                    shadows: [Shadow(color: Color(0xFF73401A), offset: Offset(0, 3))],
+                  ),
+                ),
+              ),
+            ),
+            Expanded(child: Image.asset('assets/letters/teddy_bear.webp', excludeFromSemantics: true)),
           ],
         ),
       ),
