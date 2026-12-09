@@ -630,7 +630,9 @@ class _MonstersScreenState extends State<MonstersScreen> with SingleTickerProvid
               key: ValueKey('monsters_background'),
               image: AssetImage(monstersBackgroundAsset),
               fit: BoxFit.cover,
-              alignment: Alignment.bottomCenter,
+              // Pinned to the left: on a narrow phone the sides are cut off, and
+              // the kitchen window sits at the picture's left edge.
+              alignment: Alignment.bottomLeft,
               excludeFromSemantics: true,
             ),
             SafeArea(
