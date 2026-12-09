@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yandee/domain/opposites/opposites.dart';
 import 'package:yandee/presentation/opposites/opposite_art.dart';
@@ -37,5 +39,11 @@ void main() {
       game.next();
     }
     expect(game.index, 0);
+  });
+
+  test('every picture file is in the app', () {
+    for (final name in OppositeArt.assets) {
+      expect(File(OppositeArt.asset(name)).existsSync(), isTrue, reason: name);
+    }
   });
 }
