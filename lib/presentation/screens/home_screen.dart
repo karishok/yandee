@@ -86,13 +86,14 @@ class _HomeScreenState extends State<HomeScreen> {
         key: const ValueKey('opposites_card'),
         title: 'Противоположности',
         onTap: () => _open(widget.oppositesScreenBuilder ?? (_) => const OppositesScreen()),
-        picture: const ColoredBox(
-          color: Color(0xFFDCEFFB),
+        picture: ColoredBox(
+          color: const Color(0xFFDCEFFB),
           child: Padding(
-            padding: EdgeInsets.all(10),
-            child: Row(children: [
-              Expanded(flex: 3, child: OppositeArt('big')),
-              Expanded(flex: 2, child: OppositeArt('small')),
+            padding: const EdgeInsets.all(12),
+            child: Column(children: [
+              Expanded(child: OppositeArt.image('car', alignment: Alignment.center)),
+              const SizedBox(height: 8),
+              Expanded(child: OppositeArt.image('snail', alignment: Alignment.center)),
             ]),
           ),
         ),

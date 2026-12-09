@@ -1,0 +1,741 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../../audio/opposites_voice.dart';
+import '../../domain/opposites/opposites.dart';
+import 'opposite_art.dart';
+
+/// What a stage needs from the game screen: a voice, and a way to tell it
+/// which word was just said.
+class StageHooks {
+  const StageHooks({required this.voice, required this.onWord});
+
+  final OppositesVoice voice;
+
+  /// Called with [OppositeSide.id] each time a word is said.
+  final void Function(String sideId) onWord;
+
+  void say(String sideId, {List<VoiceClip> before = const []}) {
+    unawaited(voice.say(VoiceLine([...before, OppositePhrases.word(oppositeSide(sideId))])));
+    onWord(sideId);
+  }
+}
+
+/// The playground for [pairId]: one thing the child changes, tap by tap,
+/// from one end of the pair to the other.
+Widget oppositeStage(String pairId, StageHooks hooks) => switch (pairId) {
+      'speed' => _SpeedStage(hooks),
+      'length' => _TrainStage(hooks),
+      'height' => _TreeStage(hooks),
+      'basket' => _BasketStage(hooks),
+      'apple' => _AppleStage(hooks),
+      'kennel' => _KennelStage(hooks),
+      'sleep' => _CatStage(hooks),
+      'time' => _DayNightStage(hooks),
+      'balloon' => _BalloonStage(hooks),
+      _ => const SizedBox.shrink(),
+    };
+
+/// Every stage is laid out on this square board, scaled to fit.
+const _side = 240.0;
+
+/// A tappable square board of [_side] points, fitted into the space given.
+class _Board extends StatelessWidget {
+  const _Board({required this.children, this.onTap});
+
+  final List<Widget> children;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Center(
+        child: FittedBox(
+          child: SizedBox(
+            width: _side,
+            height: _side,
+            child: Stack(clipBehavior: Clip.none, children: children),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Widget _at(Rect rect, Widget child) => Positioned.fromRect(rect: rect, child: child);
+
+/// A timer that dies with its stage.
+mixin _Timers<T extends StatefulWidget> on State<T> {
+  final Set<Timer> _timers = {};
+
+  void after(int milliseconds, VoidCallback action) {
+    late final Timer timer;
+    timer = Timer(Duration(milliseconds: milliseconds), () {
+      _timers.remove(timer);
+      if (mounted) action();
+    });
+    _timers.add(timer);
+  }
+
+  void cancelTimers() {
+    for (final timer in _timers) {
+      timer.cancel();
+    }
+    _timers.clear();
+  }
+
+  @override
+  void dispose() {
+    cancelTimers();
+    super.dispose();
+  }
+}
+
+// ------------------------------------------------------- fast and slow
+
+class _SpeedStage extends StatefulWidget {
+  const _SpeedStage(this.hooks);
+
+  final StageHooks hooks;
+
+  @override
+  State<_SpeedStage> createState() => _SpeedStageState();
+}
+
+class _SpeedStageState extends State<_SpeedStage> with TickerProviderStateMixin {
+  late final AnimationController _car = AnimationController(vsync: this, duration: const Duration(milliseconds: 1300));
+  late final AnimationController _snail = AnimationController(vsync: this, duration: const Duration(milliseconds: 3000));
+
+  @override
+  void dispose() {
+    _car.dispose();
+    _snail.dispose();
+    super.dispose();
+  }
+
+  /// Off to the right edge and back in from the left.
+  static double _dash(double t) {
+    if (t == 0 || t == 1) return 0;
+    return t < .45 ? 300 * math.pow(t / .45, 2).toDouble() : -300 * math.pow(1 - (t - .45) / .55, 2).toDouble();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _Board(children: [
+      _at(
+        const Rect.fromLTRB(20, 6, 220, 112),
+        GestureDetector(
+          key: const ValueKey('opposites_car'),
+          onTap: () {
+            _car.forward(from: 0);
+            widget.hooks.say('fast');
+          },
+          child: AnimatedBuilder(
+            animation: _car,
+            builder: (context, child) => Transform.translate(offset: Offset(_dash(_car.value), 0), child: child),
+            child: OppositeArt.image('car'),
+          ),
+        ),
+      ),
+      _at(
+        const Rect.fromLTRB(30, 128, 210, 234),
+        GestureDetector(
+          key: const ValueKey('opposites_snail'),
+          onTap: () {
+            _snail.forward(from: 0);
+            widget.hooks.say('slow');
+          },
+          child: AnimatedBuilder(
+            animation: _snail,
+            builder: (context, child) =>
+                Transform.translate(offset: Offset(26 * math.sin(math.pi * _snail.value), 0), child: child),
+            child: OppositeArt.image('snail'),
+          ),
+        ),
+      ),
+    ]);
+  }
+}
+
+// ------------------------------------------------------- short and long
+
+class _TrainStage extends StatefulWidget {
+  const _TrainStage(this.hooks);
+
+  final StageHooks hooks;
+
+  @override
+  State<_TrainStage> createState() => _TrainStageState();
+}
+
+class _TrainStageState extends State<_TrainStage> with TickerProviderStateMixin, _Timers {
+  static const _engine = Size(66, 50), _wagon = Size(64, 36), _overlap = 7.0, _ground = 196.0, _x0 = 4.0;
+  static const _colours = ['wagon_green', 'wagon_blue', 'wagon_pink'];
+
+  late final AnimationController _coupling =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 350), value: 1);
+  late final AnimationController _drive = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400));
+  int _wagons = 1;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _coupling.dispose();
+    _drive.dispose();
+    super.dispose();
+  }
+
+  void _tap() {
+    if (_busy) return;
+    setState(() => _wagons++);
+    widget.hooks.voice.play(OppositeSound.pop);
+    _coupling.forward(from: 0);
+    if (_wagons < 3) return;
+    _busy = true;
+    after(400, () => widget.hooks.say('long'));
+    after(1500, () async {
+      // Off to the left, and back from the right with one wagon.
+      var swapped = false;
+      void swap() {
+        if (!swapped && _drive.value >= .5) {
+          swapped = true;
+          setState(() => _wagons = 1);
+        }
+      }
+
+      _drive.addListener(swap);
+      await _drive.forward(from: 0);
+      _drive.removeListener(swap);
+      if (!mounted) return;
+      _drive.value = 0;
+      _busy = false;
+      widget.hooks.say('short');
+    });
+  }
+
+  double get _driveOffset {
+    final t = _drive.value;
+    if (t == 0 || t == 1) return 0;
+    return t < .5 ? -340 * math.pow(t / .5, 2).toDouble() : 340 * math.pow(1 - (t - .5) / .5, 2).toDouble();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _Board(
+      onTap: _tap,
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          top: _ground - 1,
+          height: 3,
+          child: const ColoredBox(color: Color(0xFFB08A63)),
+        ),
+        AnimatedBuilder(
+          animation: Listenable.merge([_coupling, _drive]),
+          builder: (context, _) => Transform.translate(
+            offset: Offset(_driveOffset, 0),
+            child: Stack(clipBehavior: Clip.none, children: [
+              for (var i = _wagons - 1; i >= 0; i--)
+                _at(
+                  Rect.fromLTWH(
+                    _x0 + _engine.width - _overlap + i * (_wagon.width - _overlap) +
+                        (i == _wagons - 1 ? 120 * (1 - Curves.easeOut.transform(_coupling.value)) : 0),
+                    _ground - _wagon.height,
+                    _wagon.width,
+                    _wagon.height,
+                  ),
+                  OppositeArt.image(_colours[i]),
+                ),
+              _at(Rect.fromLTWH(_x0, _ground - _engine.height, _engine.width, _engine.height),
+                  OppositeArt.image('train_engine')),
+            ]),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ------------------------------------------------------- low and tall
+
+class _TreeStage extends StatefulWidget {
+  const _TreeStage(this.hooks);
+
+  final StageHooks hooks;
+
+  @override
+  State<_TreeStage> createState() => _TreeStageState();
+}
+
+class _TreeStageState extends State<_TreeStage> {
+  /// Bush, bigger bush, young tree, tree, tall tree.
+  static const _scales = [.6, .9, .45, .72, 1.0];
+  int _stage = 0;
+
+  void _tap() {
+    setState(() => _stage = _stage == _scales.length - 1 ? 0 : _stage + 1);
+    if (_stage == _scales.length - 1) {
+      widget.hooks.say('tall');
+    } else if (_stage == 0) {
+      widget.hooks.say('low');
+    } else {
+      widget.hooks.voice.play(OppositeSound.pop);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tree = _stage >= 2;
+    return _Board(onTap: _tap, children: [
+      _at(
+        const Rect.fromLTRB(0, 0, _side, 226),
+        AnimatedScale(
+          scale: _scales[_stage],
+          alignment: Alignment.bottomCenter,
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.easeOutBack,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            child: tree
+                ? KeyedSubtree(key: const ValueKey('tree'), child: OppositeArt.image('tree'))
+                : Padding(
+                    key: const ValueKey('bush'),
+                    padding: const EdgeInsets.fromLTRB(20, 110, 20, 0),
+                    child: OppositeArt.image('bush'),
+                  ),
+          ),
+        ),
+      ),
+    ]);
+  }
+}
+
+// ------------------------------------------------------- empty and full
+
+class _BasketStage extends StatefulWidget {
+  const _BasketStage(this.hooks);
+
+  final StageHooks hooks;
+
+  @override
+  State<_BasketStage> createState() => _BasketStageState();
+}
+
+class _BasketStageState extends State<_BasketStage> with TickerProviderStateMixin {
+  static const _full = 5;
+
+  /// Where the apples lie in the basket's mouth, one per tap.
+  static const _spots = [Offset(98, 134), Offset(138, 136), Offset(118, 124), Offset(84, 118), Offset(150, 120)];
+  static const _apple = 40.0;
+
+  late final AnimationController _throw = AnimationController(vsync: this, duration: const Duration(milliseconds: 450));
+  late final AnimationController _tip = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+  int _apples = 0;
+
+  @override
+  void dispose() {
+    _throw.dispose();
+    _tip.dispose();
+    super.dispose();
+  }
+
+  Future<void> _tap() async {
+    if (_throw.isAnimating || _tip.isAnimating) return;
+    if (_apples == _full) {
+      widget.hooks.voice.play(OppositeSound.boing);
+      var emptied = false;
+      void empty() {
+        if (!emptied && _tip.value >= .45) {
+          emptied = true;
+          setState(() => _apples = 0);
+        }
+      }
+
+      _tip.addListener(empty);
+      await _tip.forward(from: 0);
+      _tip.removeListener(empty);
+      if (!mounted) return;
+      _tip.value = 0;
+      widget.hooks.say('empty');
+      return;
+    }
+    await _throw.forward(from: 0);
+    if (!mounted) return;
+    _throw.value = 0;
+    setState(() => _apples++);
+    if (_apples == _full) {
+      widget.hooks.voice.play(OppositeSound.clap);
+      widget.hooks.say('full');
+    } else {
+      widget.hooks.voice.play(OppositeSound.pop);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _Board(onTap: _tap, children: [
+      AnimatedBuilder(
+        animation: _tip,
+        builder: (context, child) {
+          final t = _tip.value;
+          final angle = t == 0 ? 0.0 : -1.2 * math.sin(math.pi * t);
+          return Transform.rotate(
+            angle: angle,
+            origin: const Offset(-60, 80),
+            child: Stack(clipBehavior: Clip.none, children: [
+              _at(const Rect.fromLTRB(30, 40, 210, 230), OppositeArt.image(_apples == _full ? 'basket_full' : 'basket_empty')),
+              if (_apples < _full)
+                for (var i = 0; i < _apples; i++)
+                  _at(Rect.fromCenter(center: _spots[i], width: _apple, height: _apple), OppositeArt.image('apple')),
+            ]),
+          );
+        },
+      ),
+      AnimatedBuilder(
+        animation: _throw,
+        builder: (context, _) {
+          final t = _throw.value;
+          if (t == 0 || _apples >= _full) return const SizedBox.shrink();
+          final target = _spots[_apples];
+          final x = 20 + (target.dx - 20) * t;
+          final y = -20 + (target.dy + 20) * t - 70 * math.sin(math.pi * t);
+          return _at(Rect.fromCenter(center: Offset(x, y), width: _apple, height: _apple), OppositeArt.image('apple'));
+        },
+      ),
+    ]);
+  }
+}
+
+// ------------------------------------------------------- whole and bitten
+
+class _AppleStage extends StatefulWidget {
+  const _AppleStage(this.hooks);
+
+  final StageHooks hooks;
+
+  @override
+  State<_AppleStage> createState() => _AppleStageState();
+}
+
+class _AppleStageState extends State<_AppleStage> {
+  int _bites = 0;
+  int _apples = 0;
+
+  void _tap() {
+    if (_bites == 3) {
+      setState(() {
+        _bites = 0;
+        _apples++;
+      });
+      widget.hooks.voice.play(OppositeSound.pop);
+      widget.hooks.say('whole');
+      return;
+    }
+    setState(() => _bites++);
+    widget.hooks.voice.play(OppositeSound.chomp);
+    if (_bites == 1) widget.hooks.say('bitten');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _Board(onTap: _tap, children: [
+      _at(
+        const Rect.fromLTRB(40, 14, 200, 226),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
+          child: KeyedSubtree(
+            key: ValueKey('apple_$_apples'),
+            child: TweenAnimationBuilder<double>(
+              key: ValueKey('bite_$_bites'),
+              tween: Tween(begin: _bites == 0 ? 1 : 0, end: 1),
+              duration: const Duration(milliseconds: 350),
+              builder: (context, t, child) =>
+                  Transform.rotate(angle: .06 * math.sin(4 * math.pi * t) * (1 - t), child: child),
+              child: _bites == 0
+                  ? OppositeArt.image('apple')
+                  : ClipPath(clipper: _Bites(_bites), child: OppositeArt.image('apple_bitten')),
+            ),
+          ),
+        ),
+      ),
+    ]);
+  }
+}
+
+/// More bites, on the left side, after the painted one on the right.
+class _Bites extends CustomClipper<Path> {
+  const _Bites(this.bites);
+
+  final int bites;
+
+  @override
+  Path getClip(Size size) {
+    var path = Path()..addRect(Offset.zero & size);
+    final w = size.width, h = size.height;
+    final marks = [
+      if (bites >= 2) ...[Offset(w * .17, h * .42), Offset(w * .13, h * .55)],
+      if (bites >= 3) ...[Offset(w * .2, h * .76), Offset(w * .3, h * .85)],
+    ];
+    for (final c in marks) {
+      path = Path.combine(PathOperation.difference, path, Path()..addOval(Rect.fromCircle(center: c, radius: w * .11)));
+    }
+    return path;
+  }
+
+  @override
+  bool shouldReclip(_Bites oldClipper) => oldClipper.bites != bites;
+}
+
+// ------------------------------------------------------- inside and outside
+
+class _KennelStage extends StatefulWidget {
+  const _KennelStage(this.hooks);
+
+  final StageHooks hooks;
+
+  @override
+  State<_KennelStage> createState() => _KennelStageState();
+}
+
+class _KennelStageState extends State<_KennelStage> with SingleTickerProviderStateMixin {
+  static const _kennel = Rect.fromLTRB(6, 50, 166, 226);
+  static const _beside = Rect.fromLTRB(150, 112, 236, 226);
+  static const _door = Rect.fromLTRB(66, 132, 106, 172);
+
+  /// 0: the puppy sits beside the kennel; 1: it has gone in.
+  late final AnimationController _in = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
+  bool _inside = false;
+
+  @override
+  void dispose() {
+    _in.dispose();
+    super.dispose();
+  }
+
+  Future<void> _tap() async {
+    if (_in.isAnimating) return;
+    if (_inside) {
+      setState(() => _inside = false);
+      widget.hooks.voice.play(OppositeSound.bark);
+      await _in.reverse(from: 1);
+      if (!mounted) return;
+      widget.hooks.say('outside');
+    } else {
+      await _in.forward(from: 0);
+      if (!mounted) return;
+      setState(() => _inside = true);
+      widget.hooks.say('inside');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _Board(onTap: _tap, children: [
+      _at(_kennel, OppositeArt.image(_inside ? 'kennel_puppy' : 'kennel')),
+      if (!_inside)
+        AnimatedBuilder(
+          animation: _in,
+          builder: (context, child) {
+            final t = Curves.easeIn.transform(_in.value);
+            final rect = Rect.lerp(_beside, _door, t)!.translate(0, -30 * math.sin(math.pi * t));
+            return _at(rect, Opacity(opacity: 1 - t * .8, child: child));
+          },
+          child: OppositeArt.image('puppy'),
+        ),
+    ]);
+  }
+}
+
+// ------------------------------------------------------- asleep and awake
+
+class _CatStage extends StatefulWidget {
+  const _CatStage(this.hooks);
+
+  final StageHooks hooks;
+
+  @override
+  State<_CatStage> createState() => _CatStageState();
+}
+
+class _CatStageState extends State<_CatStage> with TickerProviderStateMixin, _Timers {
+  /// How long the cat stays up with nobody playing.
+  static const _awakeFor = 5000;
+
+  late final AnimationController _zzz =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 2600))..repeat();
+  bool _awake = false;
+  int _hops = 0;
+
+  @override
+  void dispose() {
+    _zzz.dispose();
+    super.dispose();
+  }
+
+  void _tap() {
+    cancelTimers();
+    if (!_awake) {
+      setState(() {
+        _awake = true;
+        _hops++;
+      });
+      widget.hooks.say('awake', before: const [OppositePhrases.meow]);
+    } else {
+      setState(() => _hops++);
+      unawaited(widget.hooks.voice.say(const VoiceLine([OppositePhrases.meow])));
+    }
+    after(_awakeFor, () {
+      setState(() => _awake = false);
+      widget.hooks.say('asleep');
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _Board(onTap: _tap, children: [
+      if (_awake)
+        _at(
+          const Rect.fromLTRB(60, 14, 180, 226),
+          TweenAnimationBuilder<double>(
+            key: ValueKey('hop_$_hops'),
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 500),
+            builder: (context, t, child) =>
+                Transform.translate(offset: Offset(0, -26 * math.sin(math.pi * t)), child: child),
+            child: OppositeArt.image('cat_awake'),
+          ),
+        )
+      else ...[
+        _at(const Rect.fromLTRB(24, 96, 196, 226), OppositeArt.image('cat_asleep')),
+        Positioned.fill(
+          child: AnimatedBuilder(
+            animation: _zzz,
+            builder: (context, _) => CustomPaint(painter: ZzzPainter(_zzz.value)),
+          ),
+        ),
+      ],
+    ]);
+  }
+}
+
+// ------------------------------------------------------- day and night
+
+class _DayNightStage extends StatefulWidget {
+  const _DayNightStage(this.hooks);
+
+  final StageHooks hooks;
+
+  @override
+  State<_DayNightStage> createState() => _DayNightStageState();
+}
+
+class _DayNightStageState extends State<_DayNightStage> {
+  bool _day = true;
+
+  void _tap() {
+    setState(() => _day = !_day);
+    widget.hooks.say(_day ? 'day' : 'night');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _Board(onTap: _tap, children: [
+      _at(
+        const Rect.fromLTRB(10, 10, 230, 230),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 900),
+            child: KeyedSubtree(
+              key: ValueKey(_day),
+              child: SizedBox.expand(child: Image.asset(OppositeArt.asset(_day ? 'day' : 'night'), fit: BoxFit.cover)),
+            ),
+          ),
+        ),
+      ),
+    ]);
+  }
+}
+
+// ------------------------------------------------------- small and big
+
+class _BalloonStage extends StatefulWidget {
+  const _BalloonStage(this.hooks);
+
+  final StageHooks hooks;
+
+  @override
+  State<_BalloonStage> createState() => _BalloonStageState();
+}
+
+class _BalloonStageState extends State<_BalloonStage> with SingleTickerProviderStateMixin {
+  static const _scales = [.32, .48, .64, .82, 1.0];
+  static const _colours = [Color(0xFFE2553F), Color(0xFF3F8FD8), Color(0xFFF6C447), Color(0xFF5DAA4F)];
+
+  late final AnimationController _burst = AnimationController(vsync: this, duration: const Duration(milliseconds: 450));
+  int _size = 0;
+  int _balloon = 0;
+
+  @override
+  void dispose() {
+    _burst.dispose();
+    super.dispose();
+  }
+
+  Color get _colour => _colours[_balloon % _colours.length];
+
+  Future<void> _tap() async {
+    if (_burst.isAnimating) return;
+    if (_size == _scales.length - 1) {
+      widget.hooks.voice.play(OppositeSound.pop);
+      final burstColour = _colour;
+      setState(() {
+        _size = -1;
+        _burstColour = burstColour;
+      });
+      await _burst.forward(from: 0);
+      if (!mounted) return;
+      _burst.value = 0;
+      setState(() {
+        _size = 0;
+        _balloon++;
+      });
+      widget.hooks.say('small');
+      return;
+    }
+    setState(() => _size++);
+    if (_size == _scales.length - 1) widget.hooks.say('big');
+  }
+
+  Color _burstColour = _colours.first;
+
+  @override
+  Widget build(BuildContext context) {
+    return _Board(onTap: _tap, children: [
+      if (_size >= 0)
+        _at(
+          const Rect.fromLTRB(40, 0, 200, 232),
+          AnimatedScale(
+            key: ValueKey('balloon_$_balloon'),
+            scale: _scales[_size],
+            alignment: Alignment.bottomCenter,
+            duration: const Duration(milliseconds: 400),
+            curve: Curves.easeOutBack,
+            child: CustomPaint(painter: BalloonPainter(_colour)),
+          ),
+        ),
+      Positioned.fill(
+        child: AnimatedBuilder(
+          animation: _burst,
+          builder: (context, _) => CustomPaint(painter: BurstPainter(_burst.value, _burstColour)),
+        ),
+      ),
+    ]);
+  }
+}
