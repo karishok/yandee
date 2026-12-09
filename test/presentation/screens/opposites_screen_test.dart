@@ -45,13 +45,13 @@ void main() {
     expect(voice.said, ['Быстрый!', 'Медленный!']);
   });
 
-  testWidgets('the short train gets long wagon by wagon, then the wagons roll off', (tester) async {
+  testWidgets('the short train gets long wagon by wagon, drives off and a short one comes back', (tester) async {
     final voice = await pumpGame(tester, startAt: 'length');
     expect(voice.said, ['Короткий!']);
     await tapStage(tester, 'length', times: 2);
     expect(voice.sounds.where((s) => s == OppositeSound.pop), hasLength(2));
     expect(voice.said, ['Короткий!', 'Длинный!']);
-    await tapStage(tester, 'length', wait: const Duration(seconds: 2));
+    await tapStage(tester, 'length', wait: const Duration(seconds: 3));
     expect(voice.said, ['Короткий!', 'Длинный!', 'Короткий!']);
     await tapStage(tester, 'length');
     expect(voice.sounds.where((s) => s == OppositeSound.pop), hasLength(3));

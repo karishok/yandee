@@ -179,7 +179,7 @@ class _TrainStageState extends State<_TrainStage> with TickerProviderStateMixin,
 
   late final AnimationController _coupling =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 350), value: 1);
-  late final AnimationController _roll = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200));
+  late final AnimationController _roll = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400));
 
   /// The train starts short, with one wagon.
   int _wagons = 1;
@@ -194,11 +194,21 @@ class _TrainStageState extends State<_TrainStage> with TickerProviderStateMixin,
   Future<void> _tap() async {
     if (_roll.isAnimating) return;
     if (_wagons == _colours.length) {
-      // The back wagons uncouple and roll away; the train is short again.
+      // The whole long train drives off to the left, and a short one
+      // comes in from the right.
       widget.hooks.voice.play(OppositeSound.boing);
+      var swapped = false;
+      void swap() {
+        if (!swapped && _roll.value >= .5) {
+          swapped = true;
+          setState(() => _wagons = 1);
+        }
+      }
+
+      _roll.addListener(swap);
       await _roll.forward(from: 0);
+      _roll.removeListener(swap);
       if (!mounted) return;
-      setState(() => _wagons = 1);
       _roll.value = 0;
       widget.hooks.say('short');
       return;
@@ -209,8 +219,12 @@ class _TrainStageState extends State<_TrainStage> with TickerProviderStateMixin,
     if (_wagons == _colours.length) after(400, () => widget.hooks.say('long'));
   }
 
-  /// How far a wagon has rolled away from the train.
-  double _rolled(int i) => i == 0 ? 0 : 300 * Curves.easeIn.transform(_roll.value);
+  /// How far the train is from its place: off to the left, then in from the right.
+  double get _driven {
+    final t = _roll.value;
+    if (t == 0 || t == 1) return 0;
+    return t < .5 ? -320 * math.pow(t / .5, 2).toDouble() : 320 * math.pow(1 - (t - .5) / .5, 2).toDouble();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -226,25 +240,27 @@ class _TrainStageState extends State<_TrainStage> with TickerProviderStateMixin,
         ),
         AnimatedBuilder(
           animation: Listenable.merge([_coupling, _roll]),
-          builder: (context, _) => Stack(clipBehavior: Clip.none, children: [
-            for (var i = _wagons - 1; i >= 0; i--)
-              _at(
-                Rect.fromLTWH(
-                  _x0 +
-                      _engine.width -
-                      _overlap +
-                      i * (_wagon.width - _overlap) +
-                      (i == _wagons - 1 ? 120 * (1 - Curves.easeOut.transform(_coupling.value)) : 0) +
-                      _rolled(i),
-                  _ground - _wagon.height,
-                  _wagon.width,
-                  _wagon.height,
+          builder: (context, _) => Transform.translate(
+            offset: Offset(_driven, 0),
+            child: Stack(clipBehavior: Clip.none, children: [
+              for (var i = _wagons - 1; i >= 0; i--)
+                _at(
+                  Rect.fromLTWH(
+                    _x0 +
+                        _engine.width -
+                        _overlap +
+                        i * (_wagon.width - _overlap) +
+                        (i == _wagons - 1 ? 120 * (1 - Curves.easeOut.transform(_coupling.value)) : 0),
+                    _ground - _wagon.height,
+                    _wagon.width,
+                    _wagon.height,
+                  ),
+                  OppositeArt.image(_colours[i]),
                 ),
-                OppositeArt.image(_colours[i]),
-              ),
-            _at(Rect.fromLTWH(_x0, _ground - _engine.height, _engine.width, _engine.height),
-                OppositeArt.image('train_engine')),
-          ]),
+              _at(Rect.fromLTWH(_x0, _ground - _engine.height, _engine.width, _engine.height),
+                  OppositeArt.image('train_engine')),
+            ]),
+          ),
         ),
       ],
     );
