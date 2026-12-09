@@ -17,10 +17,12 @@ void main() {
     expect(tester.getSize(find.byType(ShapePictureView)), const Size(300, 300));
   });
 
-  testWidgets('without a painted background it draws the stand-in one', (tester) async {
+  testWidgets('empty places are dashed outlines, filled ones paintings', (tester) async {
     await tester.pumpWidget(_host(ShapePictureView(picture: house, filled: const {})));
-    expect(find.byType(Image), findsNothing);
-    expect(find.byType(SvgPicture), findsWidgets);
+    expect(find.byType(Image), findsOneWidget); // the chimney stands from the start
+    expect(find.byType(SvgPicture), findsNWidgets(house.slots.length));
+    await tester.pumpWidget(_host(ShapePictureView(picture: house, filled: const {0, 1, 2})));
+    expect(find.byType(Image), findsNWidgets(house.slots.length + 1)); // and the chimney
   });
 
   testWidgets('comes alive and settles back when the motion ends', (tester) async {

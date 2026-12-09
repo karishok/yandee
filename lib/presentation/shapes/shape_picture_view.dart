@@ -48,8 +48,7 @@ class ShapePictureView extends StatefulWidget {
 
 class _ShapePictureViewState extends State<ShapePictureView> with TickerProviderStateMixin {
   late final AnimationController _motion = AnimationController(vsync: this);
-  late final AnimationController _hint =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
+  late final AnimationController _hint = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
   late final Ticker _effectsTicker = createTicker((elapsed) {
     _seconds.value = elapsed.inMicroseconds / 1e6;
   });
@@ -104,9 +103,16 @@ class _ShapePictureViewState extends State<ShapePictureView> with TickerProvider
       final scale = side / cardSize;
       final picture = widget.picture;
       final art = artOf(picture);
-      final backdrop = backdropSvg(picture);
-      final moving = [for (var i = 0; i < picture.slots.length; i++) if (!picture.slots[i].stays) i];
-      final staying = [for (var i = 0; i < picture.slots.length; i++) if (picture.slots[i].stays) i];
+      final string = stringSvg(picture);
+      final drop = art.drop;
+      final moving = [
+        for (var i = 0; i < picture.slots.length; i++)
+          if (!picture.slots[i].stays) i
+      ];
+      final staying = [
+        for (var i = 0; i < picture.slots.length; i++)
+          if (picture.slots[i].stays) i
+      ];
       return Center(
         child: SizedBox.square(
           dimension: side,
@@ -117,7 +123,7 @@ class _ShapePictureViewState extends State<ShapePictureView> with TickerProvider
               children: [
                 widget.backgroundAsset != null
                     ? Image.asset(widget.backgroundAsset!, fit: BoxFit.cover)
-                    : SvgPicture.string(backgroundSvg(picture)),
+                    : ColoredBox(color: art.dark ? const Color(0xFF2A2F5C) : const Color(0xFFCFE6F5)),
                 AnimatedBuilder(
                   animation: _motion,
                   builder: (context, child) {
@@ -132,13 +138,24 @@ class _ShapePictureViewState extends State<ShapePictureView> with TickerProvider
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      if (backdrop.isNotEmpty) SvgPicture.string(backdrop),
+                      if (string.isNotEmpty) SvgPicture.string(string),
+                      for (final extra in art.extras) _extra(extra, scale),
                       for (final i in moving) _slot(i, scale),
+                      if (widget.alive && drop != null)
+                        ValueListenableBuilder<double>(
+                          valueListenable: _seconds,
+                          builder: (context, seconds, _) {
+                            final fall = Curves.easeOutBack.transform(math.min(1, seconds / .7));
+                            return Transform.translate(
+                              offset: Offset(0, -120 * scale * (1 - fall)),
+                              child: _extra(drop, scale),
+                            );
+                          },
+                        ),
                       if (widget.alive)
                         ValueListenableBuilder<double>(
                           valueListenable: _seconds,
-                          builder: (context, seconds, _) =>
-                              CustomPaint(painter: EffectsPainter(art.effects, seconds)),
+                          builder: (context, seconds, _) => CustomPaint(painter: EffectsPainter(art.effects, seconds)),
                         ),
                     ],
                   ),
@@ -156,10 +173,16 @@ class _ShapePictureViewState extends State<ShapePictureView> with TickerProvider
     final slot = widget.picture.slots[index];
     final filled = widget.filled.contains(index);
     final hinting = !filled && widget.hinting.contains(index);
-    final layer = SvgPicture.string(
-      slotLayerSvg(widget.picture, index,
-          filled: filled, highlighted: !filled && (hinting || widget.highlighted == index)),
-    );
+    final layer = filled
+        ? Stack(fit: StackFit.expand, children: [
+            Positioned.fromRect(
+              rect: _onCard(slot.box, scale),
+              child: Image.asset(pieceAssetOf(widget.picture, index), fit: BoxFit.fill),
+            ),
+          ])
+        : SvgPicture.string(
+            slotOutlineSvg(widget.picture, index, highlighted: hinting || widget.highlighted == index),
+          );
     final center = Offset(slot.box.center.x * scale, slot.box.center.y * scale);
     Widget scaled(double s, Widget child) => Transform(
           transform: Matrix4.translationValues(center.dx, center.dy, 0)
@@ -174,10 +197,19 @@ class _ShapePictureViewState extends State<ShapePictureView> with TickerProvider
           ? layer
           : AnimatedBuilder(
               animation: driver,
-              builder: (context, child) =>
-                  scaled(hinting ? 1 + .12 * _hint.value : pulseScale(_motion.value), child!),
+              builder: (context, child) => scaled(hinting ? 1 + .12 * _hint.value : pulseScale(_motion.value), child!),
               child: layer,
             ),
     );
   }
+
+  Rect _onCard(CardBox box, double scale) =>
+      Rect.fromLTWH(box.x * scale, box.y * scale, box.width * scale, box.height * scale);
+
+  Widget _extra(PictureExtra extra, double scale) => Stack(fit: StackFit.expand, children: [
+        Positioned.fromRect(
+          rect: _onCard(extra.box, scale),
+          child: Transform.flip(flipX: extra.flip, child: Image.asset(extra.asset, fit: BoxFit.fill)),
+        ),
+      ]);
 }

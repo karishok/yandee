@@ -40,7 +40,9 @@ class EffectsPainter extends CustomPainter {
             Paint()..color = const Color(0xFFEEF3F8).withValues(alpha: .95 * (1 - p)));
       case EffectKind.bubble:
         final p = _frac(t / 1.8);
-        canvas.drawCircle(Offset(e.x + 10 * p, e.y - 90 * p), 6 * e.size * (.6 + .6 * p),
+        canvas.drawCircle(
+            Offset(e.x + 10 * p, e.y - 90 * p),
+            6 * e.size * (.6 + .6 * p),
             Paint()
               ..style = PaintingStyle.stroke
               ..strokeWidth = 3
@@ -49,13 +51,16 @@ class EffectsPainter extends CustomPainter {
         final s = _swing(t, 1);
         final r = 9 * (.8 + .3 * s);
         canvas.drawCircle(Offset(e.x, e.y), r, Paint()..color = color.withValues(alpha: .3 + .7 * s));
-        canvas.drawCircle(Offset(e.x, e.y), r,
+        canvas.drawCircle(
+            Offset(e.x, e.y),
+            r,
             Paint()
               ..style = PaintingStyle.stroke
               ..strokeWidth = 2
               ..color = Colors.white.withValues(alpha: .3 + .7 * s));
       case EffectKind.glow:
-        canvas.drawCircle(Offset(e.x, e.y), 28, Paint()..color = const Color(0xFFFFF7B0).withValues(alpha: .3 + .45 * _swing(t, 1.8)));
+        canvas.drawCircle(Offset(e.x, e.y), 28,
+            Paint()..color = const Color(0xFFFFF7B0).withValues(alpha: .3 + .45 * _swing(t, 1.8)));
       case EffectKind.flame:
         final stretch = .8 + .4 * _swing(t, .36);
         final flame = Path()
@@ -64,7 +69,8 @@ class EffectsPainter extends CustomPainter {
           ..quadraticBezierTo(e.x, e.y + 16 * stretch, e.x - 24, e.y)
           ..close();
         canvas.drawPath(flame, Paint()..color = const Color(0xFFFFC929));
-        canvas.drawPath(flame,
+        canvas.drawPath(
+            flame,
             Paint()
               ..style = PaintingStyle.stroke
               ..strokeWidth = 4
@@ -78,30 +84,12 @@ class EffectsPainter extends CustomPainter {
         final text = TextPainter(
           text: TextSpan(
             text: 'z',
-            style: TextStyle(fontSize: 26 * e.size, fontWeight: FontWeight.w900, color: Colors.white.withValues(alpha: 1 - p)),
+            style: TextStyle(
+                fontSize: 26 * e.size, fontWeight: FontWeight.w900, color: Colors.white.withValues(alpha: 1 - p)),
           ),
           textDirection: TextDirection.ltr,
         )..layout();
         text.paint(canvas, Offset(e.x + 16 * p, e.y - 26 * e.size - 60 * p));
-      case EffectKind.cherry:
-        final drop = Curves.easeOutBack.transform(math.min(1, t / .7));
-        final y = e.y - 120 * (1 - drop);
-        canvas.drawPath(
-            Path()
-              ..moveTo(e.x, y - 8)
-              ..quadraticBezierTo(e.x + 6, y - 30, e.x + 20, y - 38),
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 4
-              ..strokeCap = StrokeCap.round
-              ..color = const Color(0xFF3FAE4F));
-        canvas.drawCircle(Offset(e.x, y), 15, Paint()..color = const Color(0xFFE2553F));
-        canvas.drawCircle(Offset(e.x, y), 15,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 3
-              ..color = const Color(0xFFB8301F));
-        canvas.drawCircle(Offset(e.x - 5, y - 5), 4, Paint()..color = Colors.white.withValues(alpha: .6));
       case EffectKind.sparkle:
         final s = _swing(t, 1);
         final r = 9 * (.8 + .3 * s);
