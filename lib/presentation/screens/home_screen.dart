@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../data/content_repository.dart';
 import '../../platform/review_prompt.dart';
 import 'counting_screen.dart';
+import 'letters_screen.dart';
 import 'monsters_screen.dart';
 import 'opposites_screen.dart';
 import 'parental_gate_screen.dart';
@@ -23,6 +24,7 @@ class HomeScreen extends StatefulWidget {
     this.shapesScreenBuilder,
     this.oppositesScreenBuilder,
     this.countingScreenBuilder,
+    this.lettersScreenBuilder,
     this.reviewPrompter,
   });
 
@@ -35,6 +37,7 @@ class HomeScreen extends StatefulWidget {
   final WidgetBuilder? shapesScreenBuilder;
   final WidgetBuilder? oppositesScreenBuilder;
   final WidgetBuilder? countingScreenBuilder;
+  final WidgetBuilder? lettersScreenBuilder;
 
   /// Asks the store for its rating sheet when a parent leaves the parents
   /// menu — the one moment the phone is surely in an adult's hands.
@@ -85,6 +88,12 @@ class _HomeScreenState extends State<HomeScreen> {
         title: 'Цифры',
         onTap: () => _open(widget.countingScreenBuilder ?? (_) => const CountingScreen()),
         picture: const _Cover('home_numbers', Color(0xFFFCBB78)),
+      ),
+      _GameCard(
+        key: const ValueKey('letters_card'),
+        title: 'Буквы',
+        onTap: () => _open(widget.lettersScreenBuilder ?? (_) => const LettersScreen()),
+        picture: const _Cover('home_letters', Color(0xFFFCAFBC)),
       ),
     ];
     return Scaffold(

@@ -27,7 +27,7 @@ Future<void> main(List<String> args) async {
   final sceneFilter = remaining.isNotEmpty ? remaining.first : null;
 
   if (!isValidSceneFilter(sceneFilter)) {
-    final validValues = [...scenes.map((s) => s.id), 'system', 'parents', ...monstersFilters, ...shapesFilters, ...countingFilters];
+    final validValues = [...scenes.map((s) => s.id), 'system', 'parents', ...monstersFilters, ...shapesFilters, ...countingFilters, ...lettersFilters];
     stderr.writeln('Неизвестный фильтр сцены: "$sceneFilter".');
     stderr.writeln('Допустимые значения: ${validValues.join(', ')}.');
     exitCode = 1;
@@ -175,7 +175,8 @@ Future<void> _recordOne(VoiceoverTask task, String device) async {
       // Same levelling the Logic slicer gives the game's phrases, which are
       // heard back to back.
       if (task.outputPath.startsWith(monstersVoiceoverDir) || task.outputPath.startsWith(shapesVoiceoverDir) ||
-          task.outputPath.startsWith(countingVoiceoverDir)) {
+          task.outputPath.startsWith(countingVoiceoverDir) ||
+          task.outputPath.startsWith(lettersVoiceoverDir)) {
         cleaned = normalizeLoudness(cleaned, recorded.sampleRate);
       }
       writeMonoWav16(outputFile, WavAudio(sampleRate: recorded.sampleRate, samples: cleaned));

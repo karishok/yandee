@@ -48,6 +48,11 @@ flutter:
     - assets/audio/opposites/
     # "Цифры": Karina's recorded voice; a clip here wins over the stand-in.
     - assets/audio/counting/
+    # "Буквы": pictures, and the stand-in voice until recorded.
+    - assets/letters/
+    - assets/audio/letters_tts/
+    # "Буквы": Karina's recorded voice; a clip here wins over the stand-in.
+    - assets/audio/letters/
     # "Цифры": the stand-in computer voice, for any clip not recorded.
     - assets/audio/counting_tts/
     # «Фигуры» paintings, made by tool/prepare_shapes_art.py.
