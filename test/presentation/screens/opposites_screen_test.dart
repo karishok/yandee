@@ -77,13 +77,15 @@ void main() {
     expect(voice.said, ['Пустая!', 'Полная!', 'Пустая!']);
   });
 
-  testWidgets('bites out of the whole apple, then a whole new one', (tester) async {
-    final voice = await pumpGame(tester, startAt: 'apple');
-    expect(voice.said, ['Целое!']);
-    await tapStage(tester, 'apple', times: 3);
-    expect(voice.sounds.where((s) => s == OppositeSound.chomp), hasLength(3));
-    await tapStage(tester, 'apple');
-    expect(voice.said, ['Целое!', 'Надкусанное!', 'Целое!']);
+  testWidgets('ice cools the hot tea, then melts and it steams again', (tester) async {
+    final voice = await pumpGame(tester, startAt: 'temperature');
+    expect(voice.said, ['Горячий!']);
+    await tapStage(tester, 'temperature', times: 2);
+    expect(voice.said, ['Горячий!']);
+    await tapStage(tester, 'temperature');
+    expect(voice.said, ['Горячий!', 'Холодный!']);
+    await tapStage(tester, 'temperature', wait: const Duration(seconds: 2));
+    expect(voice.said, ['Горячий!', 'Холодный!', 'Горячий!']);
   });
 
   testWidgets('the puppy outside hides in its kennel and jumps out barking', (tester) async {

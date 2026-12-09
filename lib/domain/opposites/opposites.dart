@@ -40,7 +40,7 @@ const oppositePairs = [
   OppositePair('length', OppositeSide('short', 'Короткий'), OppositeSide('long', 'Длинный')),
   OppositePair('height', OppositeSide('low', 'Низкий'), OppositeSide('tall', 'Высокий')),
   OppositePair('basket', OppositeSide('empty', 'Пустая'), OppositeSide('full', 'Полная')),
-  OppositePair('apple', OppositeSide('whole', 'Целое'), OppositeSide('bitten', 'Надкусанное')),
+  OppositePair('temperature', OppositeSide('hot', 'Горячий'), OppositeSide('cold', 'Холодный')),
   OppositePair('kennel', OppositeSide('outside', 'Снаружи'), OppositeSide('inside', 'Внутри')),
   OppositePair('sleep', OppositeSide('asleep', 'Спит'), OppositeSide('awake', 'Проснулся')),
   OppositePair('time', OppositeSide('day', 'День'), OppositeSide('night', 'Ночь')),

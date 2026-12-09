@@ -30,7 +30,7 @@ Widget oppositeStage(String pairId, StageHooks hooks) => switch (pairId) {
       'length' => _TrainStage(hooks),
       'height' => _TreeStage(hooks),
       'basket' => _BasketStage(hooks),
-      'apple' => _AppleStage(hooks),
+      'temperature' => _CupStage(hooks),
       'kennel' => _KennelStage(hooks),
       'sleep' => _CatStage(hooks),
       'time' => _DayNightStage(hooks),
@@ -488,85 +488,90 @@ class _BasketStageState extends State<_BasketStage> with TickerProviderStateMixi
   }
 }
 
-// ------------------------------------------------------- whole and bitten
+// ------------------------------------------------------- hot and cold
 
-class _AppleStage extends StatefulWidget {
-  const _AppleStage(this.hooks);
+class _CupStage extends StatefulWidget {
+  const _CupStage(this.hooks);
 
   final StageHooks hooks;
 
   @override
-  State<_AppleStage> createState() => _AppleStageState();
+  State<_CupStage> createState() => _CupStageState();
 }
 
-class _AppleStageState extends State<_AppleStage> {
-  int _bites = 0;
-  int _apples = 0;
+class _CupStageState extends State<_CupStage> with TickerProviderStateMixin {
+  /// Ice cubes it takes to make the tea cold.
+  static const _cold = 3;
 
-  void _tap() {
-    if (_bites == 3) {
-      setState(() {
-        _bites = 0;
-        _apples++;
-      });
-      widget.hooks.voice.play(OppositeSound.pop);
-      widget.hooks.say('whole');
+  /// Where each cube settles in the cup, on the 240 board.
+  static const _spots = [Offset(98, 112), Offset(138, 110), Offset(118, 100)];
+
+  late final AnimationController _steam = AnimationController(vsync: this, duration: const Duration(seconds: 3))
+    ..repeat();
+  late final AnimationController _drop = AnimationController(vsync: this, duration: const Duration(milliseconds: 450));
+  late final AnimationController _melt = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+  int _cubes = 0;
+
+  @override
+  void dispose() {
+    _steam.dispose();
+    _drop.dispose();
+    _melt.dispose();
+    super.dispose();
+  }
+
+  Future<void> _tap() async {
+    if (_drop.isAnimating || _melt.isAnimating) return;
+    if (_cubes == _cold) {
+      // The ice melts away and the tea steams again.
+      widget.hooks.voice.play(OppositeSound.boing);
+      await _melt.forward(from: 0);
+      if (!mounted) return;
+      _melt.value = 0;
+      setState(() => _cubes = 0);
+      widget.hooks.say('hot');
       return;
     }
-    setState(() => _bites++);
-    widget.hooks.voice.play(OppositeSound.chomp);
-    if (_bites == 1) widget.hooks.say('bitten');
+    await _drop.forward(from: 0);
+    if (!mounted) return;
+    _drop.value = 0;
+    setState(() => _cubes++);
+    widget.hooks.voice.play(OppositeSound.pop);
+    if (_cubes == _cold) widget.hooks.say('cold');
   }
 
   @override
   Widget build(BuildContext context) {
     return _Board(onTap: _tap, children: [
-      _at(
-        const Rect.fromLTRB(40, 14, 200, 226),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 300),
-          transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
-          child: KeyedSubtree(
-            key: ValueKey('apple_$_apples'),
-            child: TweenAnimationBuilder<double>(
-              key: ValueKey('bite_$_bites'),
-              tween: Tween(begin: _bites == 0 ? 1 : 0, end: 1),
-              duration: const Duration(milliseconds: 350),
-              builder: (context, t, child) =>
-                  Transform.rotate(angle: .06 * math.sin(4 * math.pi * t) * (1 - t), child: child),
-              child: _bites == 0
-                  ? OppositeArt.image('apple')
-                  : ClipPath(clipper: _Bites(_bites), child: OppositeArt.image('apple_bitten')),
-            ),
-          ),
+      Positioned.fill(
+        child: AnimatedBuilder(
+          animation: Listenable.merge([_steam, _drop, _melt]),
+          builder: (context, _) {
+            final melt = _melt.value;
+            final cubes = _cubes.toDouble();
+            // How hot it looks: full steam with no ice, none once it is cold,
+            // and back as the ice melts.
+            final heat = _cubes == _cold ? melt : 1 - cubes / _cold;
+            return CustomPaint(
+              painter: CupPainter(
+                steam: _steam.value,
+                heat: heat,
+                frost: _cubes == _cold ? 1 - melt : 0,
+                cubes: [
+                  for (var i = 0; i < _cubes; i++) (_spots[i], 1 - melt),
+                  if (_drop.value > 0)
+                    (
+                      Offset(_spots[_cubes].dx, -20 + (_spots[_cubes].dy + 20) * Curves.easeIn.transform(_drop.value)),
+                      1.0,
+                    ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     ]);
   }
-}
-
-/// More bites, on the left side, after the painted one on the right.
-class _Bites extends CustomClipper<Path> {
-  const _Bites(this.bites);
-
-  final int bites;
-
-  @override
-  Path getClip(Size size) {
-    var path = Path()..addRect(Offset.zero & size);
-    final w = size.width, h = size.height;
-    final marks = [
-      if (bites >= 2) ...[Offset(w * .17, h * .42), Offset(w * .13, h * .55)],
-      if (bites >= 3) ...[Offset(w * .2, h * .76), Offset(w * .3, h * .85)],
-    ];
-    for (final c in marks) {
-      path = Path.combine(PathOperation.difference, path, Path()..addOval(Rect.fromCircle(center: c, radius: w * .11)));
-    }
-    return path;
-  }
-
-  @override
-  bool shouldReclip(_Bites oldClipper) => oldClipper.bites != bites;
 }
 
 // ------------------------------------------------------- inside and outside

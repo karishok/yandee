@@ -35,9 +35,11 @@ void main() {
     }
   });
 
-  test('every word has its stand-in voice', () {
+  test('every word has a voice: recorded, or the stand-in', () {
     for (final clip in OppositePhrases.allClips) {
-      expect(File('assets/audio/opposites_tts/${clip.id}.m4a').existsSync(), isTrue, reason: clip.id);
+      final recorded = File('assets/audio/opposites/${clip.id}.wav').existsSync();
+      final standIn = File('assets/audio/opposites_tts/${clip.id}.m4a').existsSync();
+      expect(recorded || standIn, isTrue, reason: clip.id);
     }
   });
 }
