@@ -31,21 +31,21 @@ Widget _home({ReviewPrompter? reviewPrompter}) => PlayTimerProvider(
           scenesScreenBuilder: (_) => _opened('сцены'),
           monstersScreenBuilder: (_) => _opened('монстрики'),
           shapesScreenBuilder: (_) => _opened('фигурки'),
-          oppositesScreenBuilder: (_) => _opened('противоположности'),
+          countingScreenBuilder: (_) => _opened('цифры'),
           reviewPrompter: reviewPrompter,
         ),
       ),
     );
 
-const _cards = ['scenes_card', 'monsters_card', 'shapes_game_card', 'opposites_card'];
+const _cards = ['scenes_card', 'monsters_card', 'shapes_game_card', 'counting_card'];
 
 void main() {
-  testWidgets('shows four games, two by two on a phone', (tester) async {
+  testWidgets('shows four games, two in a row on a phone', (tester) async {
     useScreenSize(tester, phoneScreen);
     await tester.pumpWidget(_home());
     await tester.pump();
 
-    for (final title in ['Слова', 'Цвета', 'Фигуры', 'Противоположности']) {
+    for (final title in ['Слова', 'Цвета', 'Фигуры', 'Цифры']) {
       expect(find.text(title), findsOneWidget);
     }
     final tops = [for (final key in _cards) tester.getTopLeft(find.byKey(ValueKey(key)))];
@@ -55,14 +55,14 @@ void main() {
     expect(tops[0].dx, lessThan(tops[1].dx));
     // Big cards: together they fill most of the screen.
     expect(tester.getSize(find.byKey(const ValueKey('scenes_card'))).width, greaterThan(150));
-    expect(tester.getBottomLeft(find.byKey(const ValueKey('opposites_card'))).dy, greaterThan(phoneScreen.height * .8));
+    expect(tester.getBottomLeft(find.byKey(const ValueKey('counting_card'))).dy, greaterThan(phoneScreen.height * .8));
   });
 
   for (final (key, opened) in const [
     ('scenes_card', 'сцены'),
     ('monsters_card', 'монстрики'),
     ('shapes_game_card', 'фигурки'),
-    ('opposites_card', 'противоположности'),
+    ('counting_card', 'цифры'),
   ]) {
     testWidgets('the $key card opens its game', (tester) async {
       await tester.pumpWidget(_home());
