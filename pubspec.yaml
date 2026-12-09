@@ -42,6 +42,8 @@ flutter:
     - assets/audio/opposites_tts/
     # "Счёт": the stand-in computer voice, until recorded.
     - assets/audio/counting_tts/
+    # "Цифры": Karina's recorded voice; a clip here wins over the stand-in.
+    - assets/audio/counting/
     # "Буквы": pictures, and the stand-in voice until recorded.
     - assets/letters/
     - assets/audio/letters_tts/
