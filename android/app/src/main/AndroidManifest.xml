@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Sends the anonymous usage counters to yandee-app.ru once a day
+         (lib/platform/usage_stats.dart). A normal permission: no prompt. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Yandee"
         android:name="${applicationName}"
