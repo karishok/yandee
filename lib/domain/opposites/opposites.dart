@@ -17,26 +17,34 @@ class OppositeSide {
 /// from one state to its opposite — a balloon blown up until it is big, a
 /// train that grows long wagon by wagon. The voice names each end.
 class OppositePair {
-  const OppositePair(this.id, this.first, this.second);
+  const OppositePair(this.id, this.first, this.second, {this.startsAtFirst = true});
 
   final String id;
+
+  /// Where the thing starts: the voice names it as the pair comes in.
   final OppositeSide first;
+
+  /// Where the child's taps take it.
   final OppositeSide second;
+
+  /// False when both ends are on the screen from the start (the car and the
+  /// snail), so there is no one state to name first.
+  final bool startsAtFirst;
 
   List<OppositeSide> get sides => [first, second];
 }
 
 /// Every pair, in the order the game shows them.
 const oppositePairs = [
-  OppositePair('speed', OppositeSide('fast', 'Быстрый'), OppositeSide('slow', 'Медленный')),
-  OppositePair('length', OppositeSide('long', 'Длинный'), OppositeSide('short', 'Короткий')),
-  OppositePair('height', OppositeSide('tall', 'Высокий'), OppositeSide('low', 'Низкий')),
-  OppositePair('basket', OppositeSide('full', 'Полная'), OppositeSide('empty', 'Пустая')),
+  OppositePair('speed', OppositeSide('fast', 'Быстрый'), OppositeSide('slow', 'Медленный'), startsAtFirst: false),
+  OppositePair('length', OppositeSide('short', 'Короткий'), OppositeSide('long', 'Длинный')),
+  OppositePair('height', OppositeSide('low', 'Низкий'), OppositeSide('tall', 'Высокий')),
+  OppositePair('basket', OppositeSide('empty', 'Пустая'), OppositeSide('full', 'Полная')),
   OppositePair('apple', OppositeSide('whole', 'Целое'), OppositeSide('bitten', 'Надкусанное')),
-  OppositePair('kennel', OppositeSide('inside', 'Внутри'), OppositeSide('outside', 'Снаружи')),
+  OppositePair('kennel', OppositeSide('outside', 'Снаружи'), OppositeSide('inside', 'Внутри')),
   OppositePair('sleep', OppositeSide('asleep', 'Спит'), OppositeSide('awake', 'Проснулся')),
   OppositePair('time', OppositeSide('day', 'День'), OppositeSide('night', 'Ночь')),
-  OppositePair('balloon', OppositeSide('big', 'Большой'), OppositeSide('small', 'Маленький')),
+  OppositePair('balloon', OppositeSide('small', 'Маленький'), OppositeSide('big', 'Большой')),
 ];
 
 /// Every phrase of the "Противоположности" game.

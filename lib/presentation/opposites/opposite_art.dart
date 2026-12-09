@@ -9,7 +9,7 @@ abstract final class OppositeArt {
   /// Every picture file the game uses.
   static const assets = [
     'train_engine', 'wagon_green', 'wagon_blue', 'wagon_pink', 'car', 'snail', 'tree', 'bush', 'apple',
-    'apple_bitten', 'basket_full', 'basket_empty', 'kennel', 'kennel_puppy', 'puppy', 'day', 'night',
+    'apple_bitten', 'basket_empty', 'basket_front', 'kennel', 'kennel_puppy', 'puppy', 'day', 'night',
     'cat_asleep', 'cat_awake',
   ];
 

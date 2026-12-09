@@ -16,6 +16,8 @@ void main() {
     }
     await tester.pumpWidget(MaterialApp(home: OppositesScreen(voiceFactory: () => voice, gameFactory: () => game)));
     await tester.pump();
+    // The voice names where the thing starts.
+    await tester.pump(const Duration(seconds: 1));
     return voice;
   }
 
@@ -43,53 +45,61 @@ void main() {
     expect(voice.said, ['Быстрый!', 'Медленный!']);
   });
 
-  testWidgets('the train grows long wagon by wagon, drives off and comes back short', (tester) async {
+  testWidgets('the short train gets long wagon by wagon, then the wagons roll off', (tester) async {
     final voice = await pumpGame(tester, startAt: 'length');
+    expect(voice.said, ['Короткий!']);
     await tapStage(tester, 'length', times: 2);
     expect(voice.sounds.where((s) => s == OppositeSound.pop), hasLength(2));
-    expect(voice.said, ['Длинный!']);
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(seconds: 1));
-    }
-    expect(voice.said, ['Длинный!', 'Короткий!']);
+    expect(voice.said, ['Короткий!', 'Длинный!']);
+    await tapStage(tester, 'length', wait: const Duration(seconds: 2));
+    expect(voice.said, ['Короткий!', 'Длинный!', 'Короткий!']);
+    await tapStage(tester, 'length');
+    expect(voice.sounds.where((s) => s == OppositeSound.pop), hasLength(3));
   });
 
-  testWidgets('the bush grows into a tall tree and back', (tester) async {
+  testWidgets('the low bush grows into a tall tree and back', (tester) async {
     final voice = await pumpGame(tester, startAt: 'height');
+    expect(voice.said, ['Низкий!']);
     await tapStage(tester, 'height', times: 4);
-    expect(voice.said, ['Высокий!']);
+    expect(voice.said, ['Низкий!', 'Высокий!']);
     await tapStage(tester, 'height');
-    expect(voice.said, ['Высокий!', 'Низкий!']);
+    expect(voice.said, ['Низкий!', 'Высокий!', 'Низкий!']);
   });
 
-  testWidgets('apples fill the basket, then it tips out empty', (tester) async {
+  testWidgets('the empty basket fills apple by apple, then tips out', (tester) async {
     final voice = await pumpGame(tester, startAt: 'basket');
+    expect(voice.said, ['Пустая!']);
     await tapStage(tester, 'basket', times: 5);
-    expect(voice.said, ['Полная!']);
-    await tapStage(tester, 'basket', wait: const Duration(seconds: 2));
-    expect(voice.said, ['Полная!', 'Пустая!']);
+    expect(voice.said, ['Пустая!']);
+    await tapStage(tester, 'basket');
+    expect(voice.said, ['Пустая!', 'Полная!']);
+    await tapStage(tester, 'basket', wait: const Duration(seconds: 3));
+    expect(voice.said, ['Пустая!', 'Полная!', 'Пустая!']);
   });
 
-  testWidgets('bites out of the apple, then a whole new one', (tester) async {
+  testWidgets('bites out of the whole apple, then a whole new one', (tester) async {
     final voice = await pumpGame(tester, startAt: 'apple');
+    expect(voice.said, ['Целое!']);
     await tapStage(tester, 'apple', times: 3);
     expect(voice.sounds.where((s) => s == OppositeSound.chomp), hasLength(3));
     await tapStage(tester, 'apple');
-    expect(voice.said, ['Надкусанное!', 'Целое!']);
+    expect(voice.said, ['Целое!', 'Надкусанное!', 'Целое!']);
   });
 
-  testWidgets('the puppy hides in its kennel and jumps out barking', (tester) async {
+  testWidgets('the puppy outside hides in its kennel and jumps out barking', (tester) async {
     final voice = await pumpGame(tester, startAt: 'kennel');
+    expect(voice.said, ['Снаружи!']);
     await tapStage(tester, 'kennel');
     await tapStage(tester, 'kennel');
-    expect(voice.said, ['Внутри!', 'Снаружи!']);
+    expect(voice.said, ['Снаружи!', 'Внутри!', 'Снаружи!']);
     expect(voice.sounds, contains(OppositeSound.bark));
   });
 
-  testWidgets('the cat wakes with a meow and goes back to sleep when left alone', (tester) async {
+  testWidgets('the sleeping cat wakes with a meow and goes back to sleep when left alone', (tester) async {
     final voice = await pumpGame(tester, startAt: 'sleep');
+    expect(voice.said, ['Спит!']);
     await tapStage(tester, 'sleep');
-    expect(voice.said, ['Мяу! Проснулся!']);
+    expect(voice.said, ['Спит!', 'Мяу! Проснулся!']);
     await tester.pump(const Duration(seconds: 6));
     expect(voice.said.last, 'Спит!');
   });
@@ -97,15 +107,21 @@ void main() {
   testWidgets('day turns to night and back', (tester) async {
     final voice = await pumpGame(tester, startAt: 'time');
     await tapStage(tester, 'time', times: 2, wait: const Duration(seconds: 1));
-    expect(voice.said, ['Ночь!', 'День!']);
+    expect(voice.said, ['День!', 'Ночь!', 'День!']);
   });
 
-  testWidgets('the balloon blows up big and bursts into a small new one', (tester) async {
+  testWidgets('the small balloon blows up big and bursts into a small new one', (tester) async {
     final voice = await pumpGame(tester, startAt: 'balloon');
+    expect(voice.said, ['Маленький!']);
     await tapStage(tester, 'balloon', times: 4);
-    expect(voice.said, ['Большой!']);
+    expect(voice.said, ['Маленький!', 'Большой!']);
     await tapStage(tester, 'balloon');
-    expect(voice.said, ['Большой!', 'Маленький!']);
+    expect(voice.said, ['Маленький!', 'Большой!', 'Маленький!']);
+  });
+
+  testWidgets('the car and the snail start without a word', (tester) async {
+    final voice = await pumpGame(tester);
+    expect(voice.said, isEmpty);
   });
 
   testWidgets('the arrow pulses once both words are heard, and brings the next pair', (tester) async {
@@ -113,7 +129,7 @@ void main() {
     Finder pulse() => find.ancestor(
         of: find.byKey(const ValueKey('opposites_next_button')), matching: find.byType(ScaleTransition));
     expect(pulse(), findsNothing);
-    await tapStage(tester, 'time', times: 2, wait: const Duration(seconds: 1));
+    await tapStage(tester, 'time', wait: const Duration(seconds: 1));
     expect(pulse(), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('opposites_next_button')));
     await tester.pump(const Duration(seconds: 1));

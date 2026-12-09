@@ -108,7 +108,8 @@ class _SpeedStage extends StatefulWidget {
 
 class _SpeedStageState extends State<_SpeedStage> with TickerProviderStateMixin {
   late final AnimationController _car = AnimationController(vsync: this, duration: const Duration(milliseconds: 1300));
-  late final AnimationController _snail = AnimationController(vsync: this, duration: const Duration(milliseconds: 3000));
+  late final AnimationController _snail =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 3000));
 
   @override
   void dispose() {
@@ -178,50 +179,38 @@ class _TrainStageState extends State<_TrainStage> with TickerProviderStateMixin,
 
   late final AnimationController _coupling =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 350), value: 1);
-  late final AnimationController _drive = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400));
+  late final AnimationController _roll = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200));
+
+  /// The train starts short, with one wagon.
   int _wagons = 1;
-  bool _busy = false;
 
   @override
   void dispose() {
     _coupling.dispose();
-    _drive.dispose();
+    _roll.dispose();
     super.dispose();
   }
 
-  void _tap() {
-    if (_busy) return;
+  Future<void> _tap() async {
+    if (_roll.isAnimating) return;
+    if (_wagons == _colours.length) {
+      // The back wagons uncouple and roll away; the train is short again.
+      widget.hooks.voice.play(OppositeSound.boing);
+      await _roll.forward(from: 0);
+      if (!mounted) return;
+      setState(() => _wagons = 1);
+      _roll.value = 0;
+      widget.hooks.say('short');
+      return;
+    }
     setState(() => _wagons++);
     widget.hooks.voice.play(OppositeSound.pop);
     _coupling.forward(from: 0);
-    if (_wagons < 3) return;
-    _busy = true;
-    after(400, () => widget.hooks.say('long'));
-    after(1500, () async {
-      // Off to the left, and back from the right with one wagon.
-      var swapped = false;
-      void swap() {
-        if (!swapped && _drive.value >= .5) {
-          swapped = true;
-          setState(() => _wagons = 1);
-        }
-      }
-
-      _drive.addListener(swap);
-      await _drive.forward(from: 0);
-      _drive.removeListener(swap);
-      if (!mounted) return;
-      _drive.value = 0;
-      _busy = false;
-      widget.hooks.say('short');
-    });
+    if (_wagons == _colours.length) after(400, () => widget.hooks.say('long'));
   }
 
-  double get _driveOffset {
-    final t = _drive.value;
-    if (t == 0 || t == 1) return 0;
-    return t < .5 ? -340 * math.pow(t / .5, 2).toDouble() : 340 * math.pow(1 - (t - .5) / .5, 2).toDouble();
-  }
+  /// How far a wagon has rolled away from the train.
+  double _rolled(int i) => i == 0 ? 0 : 300 * Curves.easeIn.transform(_roll.value);
 
   @override
   Widget build(BuildContext context) {
@@ -236,25 +225,26 @@ class _TrainStageState extends State<_TrainStage> with TickerProviderStateMixin,
           child: const ColoredBox(color: Color(0xFFB08A63)),
         ),
         AnimatedBuilder(
-          animation: Listenable.merge([_coupling, _drive]),
-          builder: (context, _) => Transform.translate(
-            offset: Offset(_driveOffset, 0),
-            child: Stack(clipBehavior: Clip.none, children: [
-              for (var i = _wagons - 1; i >= 0; i--)
-                _at(
-                  Rect.fromLTWH(
-                    _x0 + _engine.width - _overlap + i * (_wagon.width - _overlap) +
-                        (i == _wagons - 1 ? 120 * (1 - Curves.easeOut.transform(_coupling.value)) : 0),
-                    _ground - _wagon.height,
-                    _wagon.width,
-                    _wagon.height,
-                  ),
-                  OppositeArt.image(_colours[i]),
+          animation: Listenable.merge([_coupling, _roll]),
+          builder: (context, _) => Stack(clipBehavior: Clip.none, children: [
+            for (var i = _wagons - 1; i >= 0; i--)
+              _at(
+                Rect.fromLTWH(
+                  _x0 +
+                      _engine.width -
+                      _overlap +
+                      i * (_wagon.width - _overlap) +
+                      (i == _wagons - 1 ? 120 * (1 - Curves.easeOut.transform(_coupling.value)) : 0) +
+                      _rolled(i),
+                  _ground - _wagon.height,
+                  _wagon.width,
+                  _wagon.height,
                 ),
-              _at(Rect.fromLTWH(_x0, _ground - _engine.height, _engine.width, _engine.height),
-                  OppositeArt.image('train_engine')),
-            ]),
-          ),
+                OppositeArt.image(_colours[i]),
+              ),
+            _at(Rect.fromLTWH(_x0, _ground - _engine.height, _engine.width, _engine.height),
+                OppositeArt.image('train_engine')),
+          ]),
         ),
       ],
     );
@@ -327,14 +317,23 @@ class _BasketStage extends StatefulWidget {
 }
 
 class _BasketStageState extends State<_BasketStage> with TickerProviderStateMixin {
-  static const _full = 5;
+  static const _full = 6;
 
-  /// Where the apples lie in the basket's mouth, one per tap.
-  static const _spots = [Offset(98, 134), Offset(138, 136), Offset(118, 124), Offset(84, 118), Offset(150, 120)];
-  static const _apple = 40.0;
+  /// Where the apples land, one per tap: three sink into the basket, two lie
+  /// on them and the last one tops the heap above the rim.
+  static const _spots = [
+    Offset(84, 146),
+    Offset(156, 146),
+    Offset(120, 150),
+    Offset(102, 124),
+    Offset(140, 124),
+    Offset(121, 102),
+  ];
+  static const _apple = 44.0;
+  static const _basket = Rect.fromLTRB(30, 40, 210, 230);
 
   late final AnimationController _throw = AnimationController(vsync: this, duration: const Duration(milliseconds: 450));
-  late final AnimationController _tip = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+  late final AnimationController _tip = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200));
   int _apples = 0;
 
   @override
@@ -350,7 +349,7 @@ class _BasketStageState extends State<_BasketStage> with TickerProviderStateMixi
       widget.hooks.voice.play(OppositeSound.boing);
       var emptied = false;
       void empty() {
-        if (!emptied && _tip.value >= .45) {
+        if (!emptied && _tip.value >= _spill) {
           emptied = true;
           setState(() => _apples = 0);
         }
@@ -376,22 +375,85 @@ class _BasketStageState extends State<_BasketStage> with TickerProviderStateMixi
     }
   }
 
+  /// The basket leans over its bottom right corner and slides left a little,
+  /// so that the apples pour out towards the middle of the board.
+  static const _pivot = Offset(200, 228);
+  static const _maxTilt = 1.1;
+  static const _shift = 70.0;
+  static const _spill = .28;
+  static const _ground = 214.0;
+
+  static double _tilt(double t) {
+    if (t == 0 || t == 1) return 0;
+    if (t < _spill) return _maxTilt * Curves.easeOut.transform(t / _spill);
+    if (t < .72) return _maxTilt;
+    return _maxTilt * (1 - Curves.easeInOut.transform((t - .72) / .28));
+  }
+
+  /// Where [spot] is once the basket is fully tipped.
+  static Offset _tipped(Offset spot) {
+    final d = spot - _pivot;
+    final c = math.cos(_maxTilt), s = math.sin(_maxTilt);
+    return _pivot + Offset(d.dx * c - d.dy * s, d.dx * s + d.dy * c) - const Offset(_shift, 0);
+  }
+
+  /// Apple [i] at tip progress [t]: it drops, bounces once and rolls right.
+  Widget _tumbling(int i, double t) {
+    const gravity = 1100.0, seconds = 2.2;
+    final start = _tipped(_spots[i]);
+    final order = _full - 1 - i; // the top of the heap pours out first
+    final sec = math.max(0.0, (t - _spill - order * .05) * seconds);
+    final vx = 80.0 + 18 * order;
+    final x = start.dx + vx * sec;
+    final drop = math.max(1.0, _ground - start.dy);
+    final fall = math.sqrt(2 * drop / gravity);
+    double y;
+    if (sec < fall) {
+      y = start.dy + gravity * sec * sec / 2;
+    } else {
+      final up = gravity * fall * .3, s2 = sec - fall;
+      y = _ground - math.max(0.0, up * s2 - gravity * s2 * s2 / 2);
+    }
+    return _at(
+      Rect.fromCenter(center: Offset(x, y), width: _apple, height: _apple),
+      Transform.rotate(angle: (x - start.dx) / (_apple / 2), child: OppositeArt.image('apple')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return _Board(onTap: _tap, children: [
       AnimatedBuilder(
         animation: _tip,
         builder: (context, child) {
-          final t = _tip.value;
-          final angle = t == 0 ? 0.0 : -1.2 * math.sin(math.pi * t);
-          return Transform.rotate(
-            angle: angle,
-            origin: const Offset(-60, 80),
-            child: Stack(clipBehavior: Clip.none, children: [
-              _at(const Rect.fromLTRB(30, 40, 210, 230), OppositeArt.image(_apples == _full ? 'basket_full' : 'basket_empty')),
-              if (_apples < _full)
+          final tilt = _tilt(_tip.value);
+          return Transform.translate(
+            offset: Offset(-_shift * tilt / _maxTilt, 0),
+            child: Transform.rotate(
+              angle: tilt,
+              origin: _pivot - const Offset(_side / 2, _side / 2),
+              child: Stack(clipBehavior: Clip.none, children: [
+                _at(_basket, OppositeArt.image('basket_empty')),
                 for (var i = 0; i < _apples; i++)
                   _at(Rect.fromCenter(center: _spots[i], width: _apple, height: _apple), OppositeArt.image('apple')),
+                // The front of the basket hides the bottoms of the apples inside.
+                _at(_basket, OppositeArt.image('basket_front')),
+              ]),
+            ),
+          );
+        },
+      ),
+      // Apples tumbling out of the tipped basket and rolling away.
+      AnimatedBuilder(
+        animation: _tip,
+        builder: (context, _) {
+          final t = _tip.value;
+          if (t < _spill || t == 1) return const SizedBox.shrink();
+          final fade = t < .8 ? 1.0 : (1 - (t - .8) / .2).clamp(0.0, 1.0);
+          return Opacity(
+            opacity: fade,
+            child: Stack(clipBehavior: Clip.none, children: [
+              for (var i = 0; i < _full; i++) _tumbling(i, t),
             ]),
           );
         },
@@ -567,8 +629,8 @@ class _CatStageState extends State<_CatStage> with TickerProviderStateMixin, _Ti
   /// How long the cat stays up with nobody playing.
   static const _awakeFor = 5000;
 
-  late final AnimationController _zzz =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 2600))..repeat();
+  late final AnimationController _zzz = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600))
+    ..repeat();
   bool _awake = false;
   int _hops = 0;
 

@@ -48,6 +48,9 @@ class _OppositesScreenState extends State<OppositesScreen> {
   /// How long a pair waits untouched before the stage wiggles to invite a tap.
   static const hintDelay = Duration(seconds: 6);
 
+  /// How long after a pair comes in the voice names its starting state.
+  static const introDelay = Duration(milliseconds: 700);
+
   late final OppositesVoice _voice = widget.voiceFactory?.call() ?? OppositesVoicePlayer();
   late final OppositesGame _game = widget.gameFactory?.call() ?? OppositesGame();
   late final StageHooks _hooks = StageHooks(voice: _voice, onWord: _onWord);
@@ -57,16 +60,19 @@ class _OppositesScreenState extends State<OppositesScreen> {
   String? _lastWord;
   int _hints = 0;
   Timer? _hint;
+  Timer? _intro;
 
   @override
   void initState() {
     super.initState();
     _armHint();
+    _introduce();
   }
 
   @override
   void dispose() {
     _hint?.cancel();
+    _intro?.cancel();
     _voice.dispose();
     super.dispose();
   }
@@ -77,6 +83,16 @@ class _OppositesScreenState extends State<OppositesScreen> {
       if (!mounted) return;
       setState(() => _hints++);
       _armHint();
+    });
+  }
+
+  /// Names where the thing starts, once the pair is on the screen.
+  void _introduce() {
+    _intro?.cancel();
+    final pair = _game.pair;
+    if (!pair.startsAtFirst) return;
+    _intro = Timer(introDelay, () {
+      if (mounted && _heard.isEmpty) _hooks.say(pair.first.id);
     });
   }
 
@@ -97,6 +113,7 @@ class _OppositesScreenState extends State<OppositesScreen> {
       _lastWord = null;
     });
     _armHint();
+    _introduce();
   }
 
   bool get _pairHeard => _game.pair.sides.every((side) => _heard.contains(side.id));
