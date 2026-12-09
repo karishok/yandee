@@ -101,3 +101,10 @@ flutter build appbundle --release
 
 `versionCode` должен расти с каждой загрузкой в любой трек Google Play;
 1.4.1+8 подходит для первой.
+
+Первая сборка для Google Play — с коммита `083a2b1` (main до анонимных
+счётчиков, PR 12): в ней нет разрешения INTERNET, поэтому «Безопасность
+данных» = «не собирает». Сборка с `main` после PR 12 уже отправляет счётчики
+и требует других ответов (см. `docs/usage_stats.md`). Flutter 3.50 требует
+Gradle ≥ 9.3.1, в проекте 9.1.0 — пока собирать с
+`--android-skip-build-dependency-validation`.
