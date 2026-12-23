@@ -29,7 +29,16 @@ void main() {
 
   /// Alpha (0..255) of the darkness at [point] (in shares of its size),
   /// once [object]'s reveal animation has finished.
-  Future<int> darknessAlphaAt(WidgetTester tester, SceneObject object, Offset point, {bool found = true}) async {
+  /// [others] are on the same picture, listed before it; [foundIds] says
+  /// which of all of them are found ([object] alone, unless given).
+  Future<int> darknessAlphaAt(
+    WidgetTester tester,
+    SceneObject object,
+    Offset point, {
+    bool found = true,
+    List<SceneObject> others = const [],
+    Set<String>? foundIds,
+  }) async {
     const side = 200.0;
     final key = GlobalKey();
     Widget build(bool isFound) => Directionality(
@@ -43,8 +52,8 @@ void main() {
                 child: FlashlightDarkness(
                   // The light itself is parked in the far corner.
                   lightCenter: Offset.zero,
-                  objects: [object],
-                  isFound: (_) => isFound,
+                  objects: [...others, object],
+                  isFound: (o) => isFound && (foundIds ?? {object.id}).contains(o.id),
                   lightsOn: false,
                 ),
               ),
@@ -81,6 +90,53 @@ void main() {
 
   testWidgets('a target not found yet stays in the dark', (tester) async {
     expect(await darknessAlphaAt(tester, outlined, insideSilhouette, found: false), greaterThan(200));
+  });
+
+  // A cup standing in the middle of a table.
+  const table = SceneObject(
+    id: 'table',
+    label: 'Стол',
+    audio: 'table.wav',
+    rect: ObjectRect(x: 0.4, y: 0.4, width: 0.6, height: 0.6),
+    outline: ObjectOutline([(x: 0.4, y: 0.4), (x: 1, y: 0.4), (x: 1, y: 1), (x: 0.4, y: 1)]),
+  );
+  const cup = SceneObject(
+    id: 'cup',
+    label: 'Чашка',
+    audio: 'cup.wav',
+    rect: ObjectRect(x: 0.6, y: 0.6, width: 0.2, height: 0.2),
+    outline: ObjectOutline([(x: 0.6, y: 0.6), (x: 0.8, y: 0.6), (x: 0.8, y: 0.8), (x: 0.6, y: 0.8)]),
+  );
+  const onTheCup = Offset(0.7, 0.7);
+  const onTheTable = Offset(0.9, 0.9);
+
+  // Whichever of the two the scene lists first.
+  for (final (first, last) in [(table, cup), (cup, table)]) {
+    group('${first.id} listed before ${last.id}:', () {
+      Future<int> alphaAt(WidgetTester tester, Offset point, Set<String> foundIds) =>
+          darknessAlphaAt(tester, last, point, others: [first], foundIds: foundIds);
+
+      testWidgets('finding the table leaves the cup on it in the dark', (tester) async {
+        expect(await alphaAt(tester, onTheTable, {'table'}), lessThan(30));
+        expect(await alphaAt(tester, onTheCup, {'table'}), greaterThan(200));
+      });
+
+      testWidgets('finding the cup leaves the table under it in the dark', (tester) async {
+        expect(await alphaAt(tester, onTheCup, {'cup'}), lessThan(30));
+        expect(await alphaAt(tester, onTheTable, {'cup'}), greaterThan(200));
+      });
+
+      testWidgets('with both found both are lit', (tester) async {
+        expect(await alphaAt(tester, onTheCup, {'table', 'cup'}), lessThan(30));
+        expect(await alphaAt(tester, onTheTable, {'table', 'cup'}), lessThan(30));
+      });
+    });
+  }
+
+  testWidgets('a target still hiding is no darker than the night around it', (tester) async {
+    final onHidden = await darknessAlphaAt(tester, cup, onTheCup, found: false);
+    final onNight = await darknessAlphaAt(tester, cup, const Offset(0.5, 0.9), found: false);
+    expect(onHidden, onNight);
   });
 
   testWidgets('a found target with no outline on this picture falls back to a soft oval', (tester) async {

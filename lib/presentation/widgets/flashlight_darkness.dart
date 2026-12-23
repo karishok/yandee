@@ -27,7 +27,8 @@ class FlashlightDarkness extends StatefulWidget {
 
   /// The things to find, as they sit on the picture being shown. A found
   /// one shows through the dark in the shape of its outline (or, with no
-  /// outline on this picture, as a soft oval over its tap zone).
+  /// outline on this picture, as a soft oval over its tap zone). One
+  /// not found yet stays dark even where it lies on a bigger found one.
   final List<SceneObject> objects;
 
   /// Whether an object has already been found (and so stays lit).
@@ -135,7 +136,16 @@ class _DarknessPainter extends CustomPainter {
   final Map<String, Duration> foundAt;
   final bool hintsVisible;
 
-  static const _night = Color(0xF5060A1C);
+  // The night is painted opaque and made slightly see-through as a whole
+  // layer, so painting it twice in one place doesn't make that place darker.
+  static const _night = Color(0xFF060A1C);
+  static const _nightOpacity = 0xF5 / 0xFF;
+  // What lies on something is smaller than it. The scene's own order says
+  // which tap wins, not what stands in front (a bench comes before the
+  // house behind it), so the size decides instead.
+  late final List<SceneObject> _biggestFirst =
+      objects.toList()..sort((a, b) => _areaOf(b).compareTo(_areaOf(a)));
+
   static const _revealDuration = Duration(milliseconds: 500);
 
   @override
@@ -146,25 +156,30 @@ class _DarknessPainter extends CustomPainter {
     final light = Offset(lightCenter.dx * size.width, lightCenter.dy * size.height);
 
     // The night, with holes cut out of it (dstOut) for the light and for
-    // every found object.
-    canvas.saveLayer(bounds, Paint());
+    // every found object. One still hiding is painted dark again over the
+    // bigger ones around it: finding the table must not light up the cup
+    // standing on it.
+    canvas.saveLayer(bounds, Paint()..color = Colors.black.withValues(alpha: _nightOpacity));
     canvas.drawRect(bounds, Paint()..color = _night);
 
     // Objects that share an outline (the pieces of a path) are found
-    // together and need cutting out only once.
-    final cut = <ObjectOutline>{};
-    for (final object in objects) {
-      final found = foundAt[object.id];
-      if (found == null) continue;
-      final progress = Curves.easeOutBack
-          .transform(((now - found).inMicroseconds / _revealDuration.inMicroseconds).clamp(0.0, 1.0));
-      if (progress <= 0) continue;
+    // together and need painting only once.
+    final painted = <ObjectOutline>{};
+    for (final object in _biggestFirst) {
       final outline = object.outline;
-      if (outline != null && !cut.add(outline)) continue;
-      if (outline == null) {
+      if (outline != null && !painted.add(outline)) continue;
+      final silhouette = outline == null ? null : _pathOf(outline, size);
+      final found = foundAt[object.id];
+      final elapsed =
+          found == null ? 0.0 : ((now - found).inMicroseconds / _revealDuration.inMicroseconds).clamp(0.0, 1.0);
+      // Until its own reveal is over it is still (partly) hiding.
+      if (elapsed < 1 && silhouette != null) _hideSilhouette(canvas, silhouette, size);
+      final progress = Curves.easeOutBack.transform(elapsed);
+      if (progress <= 0) continue;
+      if (silhouette == null) {
         _cutOval(canvas, _rectOf(object, size), progress);
       } else {
-        _cutSilhouette(canvas, _pathOf(outline, size), size, progress);
+        _cutSilhouette(canvas, silhouette, size, progress);
       }
     }
 
@@ -192,6 +207,20 @@ class _DarknessPainter extends CustomPainter {
     );
 
     if (hintsVisible) _paintHints(canvas, size, now);
+  }
+
+  // Night over an object still hiding, a hair wider than its outline so no
+  // bright rim of it gives it away.
+  void _hideSilhouette(Canvas canvas, Path silhouette, Size size) {
+    canvas.drawPath(silhouette, Paint()..color = _night);
+    canvas.drawPath(
+      silhouette,
+      Paint()
+        ..color = _night
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = size.width * 0.01
+        ..strokeJoin = StrokeJoin.round,
+    );
   }
 
   // The found object's own shape, with a little room around it and a soft
@@ -233,6 +262,20 @@ class _DarknessPainter extends CustomPainter {
         ..blendMode = BlendMode.dstOut
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, rect.shortestSide * 0.15),
     );
+  }
+
+  // Share of the picture the object takes up: its silhouette (the shoelace
+  // formula) or, with none, its tap zone.
+  static double _areaOf(SceneObject object) {
+    final points = object.outline?.points;
+    if (points == null) return object.rect.width * object.rect.height;
+    var doubled = 0.0;
+    for (var i = 0; i < points.length; i++) {
+      final a = points[i];
+      final b = points[(i + 1) % points.length];
+      doubled += a.x * b.y - b.x * a.y;
+    }
+    return doubled.abs() / 2;
   }
 
   Path _pathOf(ObjectOutline outline, Size size) => Path()
