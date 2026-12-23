@@ -78,17 +78,17 @@ void main() {
 
   // Every scene has the flashlight game, and everything on the picture is
   // something to find, so every object needs its outline. The versions
-  // are the ones that added them: bumping a scene's version is what gets
-  // it re-seeded on devices that already have the scene.
+  // are the ones that added or last corrected them: bumping a scene's
+  // version is what gets it re-seeded on devices that already have it.
   const flashlightVersions = {
-    'bathroom': 5,
+    'bathroom': 8,
     'farm': 6,
     'forest': 6,
-    'home': 3,
-    'kitchen': 3,
+    'home': 7,
+    'kitchen': 6,
     'playground': 3,
     'sea': 3,
-    'street': 4,
+    'street': 6,
     'toys': 3,
     'zoo': 4,
   };
